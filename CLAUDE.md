@@ -81,7 +81,7 @@ frontend/src/
   pages/                 One named export per route; ToolPage backs Home and CarrierPage
   lib/                   label-geometry.ts (pure: detection, coordinates, layouts, placement),
                          label-items.ts (pure reducer + settings), label-sources.ts (read files),
-                         label-output.ts (build PDF/PNG), pdfjs.ts (lazy loaders), zip.ts, canvas.ts
+                         label-output.ts (build PDF/PNG), print.ts, pdfjs.ts (lazy loaders), zip.ts, canvas.ts
 tests/                   Vitest (*.test.ts); helpers.ts
 e2e/                     Playwright (*.e2e.ts); fixtures.ts blocks off-localhost requests
 ```
@@ -181,6 +181,16 @@ editor are SVG attributes (`viewBox` in page units), never inline styles, becaus
 whole window accepts dropped files and the document accepts pasted images while the cropper is mounted.
 The crop box is keyboard operable: arrows move it, Shift+arrows resize, Alt for fine steps.
 
+Order inside the tool card: drop zone (compact once labels exist), settings, a status line (live
+region) with Clear All, the label cards (1 column, 2 from `sm`, 3 from `xl`), then a sticky bar with
+the count, Print and Download. Card actions are icon buttons with `title` and an accessible name,
+showing text only when the card is wide enough.
+
+Print builds the same PDF as Download. Where the pointer is fine and the browser is not Safari it
+loads the PDF into one hidden iframe (`lib/print.ts`) and calls `print()`; elsewhere a tab opened
+synchronously in the click handler (so it is not blocked) navigates to the PDF. If the frame never
+loads (8 s) or printing throws, or the tab was blocked, the PDF downloads instead with a message.
+
 The header shows a privacy badge (shortened below 400px); the footer links every carrier page and
 the running commit.
 
@@ -227,7 +237,7 @@ scripts. Drop the `cloudflareinsights` hosts from both files if Web Analytics is
 - `sameOriginGuard` refuses mutating requests with a foreign `Sec-Fetch-Site` or `Origin` (covers JSON,
   unlike `hono/csrf`). `requestBodyLimit` caps `/api/*` bodies at 64 KB.
 - `Permissions-Policy` denies camera, microphone, geolocation, payment and USB in both header sources.
-- `img-src` allows `blob:` for label previews. pdf.js runs with `useWasm: false` and its worker is a
+- `img-src` allows `blob:` for label previews and `frame-src` allows `blob:` for the print frame. pdf.js runs with `useWasm: false` and its worker is a
   same-origin asset, so the CSP needs no `wasm-unsafe-eval`, `worker-src` or `unsafe-eval`.
 
 ## SEO and caching

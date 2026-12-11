@@ -25,13 +25,14 @@ export class SourceError extends Error {}
 let nextId = 0;
 
 const IMAGE_TYPES = /^image\/(png|jpeg|webp|gif|bmp)$/;
+const IMAGE_EXTENSIONS = /\.(png|jpe?g|webp|gif|bmp)$/i;
 
-export function isPdf(file: File): boolean {
+function isPdf(file: File): boolean {
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 }
 
 export function isSupported(file: File): boolean {
-  return isPdf(file) || IMAGE_TYPES.test(file.type);
+  return isPdf(file) || IMAGE_TYPES.test(file.type) || (file.type === '' && IMAGE_EXTENSIONS.test(file.name));
 }
 
 async function snapshot(canvas: HTMLCanvasElement): Promise<Pick<LabelPage, 'preview' | 'grid'>> {
@@ -46,7 +47,9 @@ function previewScale(size: Size): number {
   return Math.min(PREVIEW_LONG_SIDE / Math.max(size.w, size.h), 4);
 }
 
-async function readPdf(file: File, budget: number, onPage: (page: LabelPage) => void): Promise<number> {
+type ReadResult = { read: number; total: number };
+
+async function readPdf(file: File, budget: number, onPage: (page: LabelPage) => void): Promise<ReadResult> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let pdf: Awaited<ReturnType<typeof openPdf>>;
   try {
@@ -78,13 +81,13 @@ async function readPdf(file: File, budget: number, onPage: (page: LabelPage) => 
       });
       page.cleanup();
     }
-    return count;
+    return { read: count, total: pdf.numPages };
   } finally {
     await pdf.loadingTask.destroy();
   }
 }
 
-async function readImage(file: File, onPage: (page: LabelPage) => void): Promise<number> {
+async function readImage(file: File, onPage: (page: LabelPage) => void): Promise<ReadResult> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -112,10 +115,10 @@ async function readImage(file: File, onPage: (page: LabelPage) => void): Promise
     pageRotation: 0,
     ...shot,
   });
-  return 1;
+  return { read: 1, total: 1 };
 }
 
-export async function readSource(file: File, budget: number, onPage: (page: LabelPage) => void): Promise<number> {
+export async function readSource(file: File, budget: number, onPage: (page: LabelPage) => void): Promise<ReadResult> {
   if (file.size > LIMITS.fileBytes) throw new SourceError(`${file.name} is larger than ${LIMITS.fileBytes / 1024 / 1024} MB.`);
   return isPdf(file) ? readPdf(file, budget, onPage) : readImage(file, onPage);
 }

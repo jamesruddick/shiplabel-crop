@@ -2,14 +2,6 @@
 
 @theme {
   --breakpoint-xs: 23.75rem;
-
-  --animate-fade-in: fade-in 300ms ease-out both;
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
 }
 
 html {
@@ -28,33 +20,9 @@ body {
   background: --alpha(var(--color-indigo-500) / 25%);
 }
 
-input,
-textarea {
-  caret-color: var(--color-indigo-600);
-}
-
-:not(pre) > code {
-  padding: 0.1em 0.35em;
-  border-radius: 0.3rem;
-  background: --alpha(var(--color-slate-900) / 6%);
-  color: var(--color-slate-800);
-  font-size: 0.875em;
-  overflow-wrap: anywhere;
-}
-
 @media (prefers-color-scheme: dark) {
   html {
     scrollbar-color: var(--color-slate-700) transparent;
-  }
-
-  input,
-  textarea {
-    caret-color: var(--color-indigo-400);
-  }
-
-  :not(pre) > code {
-    background: --alpha(var(--color-white) / 8%);
-    color: var(--color-slate-200);
   }
 }
 

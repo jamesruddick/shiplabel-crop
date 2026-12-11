@@ -5,7 +5,7 @@ import type { LabelPage } from '@/lib/label-sources';
 import { loadPdfLib, openPdf } from '@/lib/pdfjs';
 import { zipStore } from '@/lib/zip';
 
-export type OutputItem = { page: LabelPage; crop: Rect; rotation: Quarter };
+type OutputItem = { page: LabelPage; crop: Rect; rotation: Quarter };
 
 const RASTER_LONG_SIDE = 2400;
 const PNG_DPI = 300;
@@ -45,14 +45,13 @@ async function rasterFromPdf(item: OutputItem): Promise<HTMLCanvasElement> {
   try {
     const page = await pdf.getPage(item.page.pageNumber);
     const scale = Math.min(RASTER_LONG_SIDE / Math.max(item.crop.w, item.crop.h), 6);
-    const viewport = page.getViewport({ scale });
-    const full = createCanvas(viewport.width, viewport.height);
-    await page.render({ canvas: full, viewport }).promise;
-    const crop = { x: item.crop.x * scale, y: item.crop.y * scale, w: item.crop.w * scale, h: item.crop.h * scale };
-    const size = rotatedSize({ w: crop.w, h: crop.h }, item.rotation);
+    const viewport = page.getViewport({ scale, offsetX: -item.crop.x * scale, offsetY: -item.crop.y * scale });
+    const region = createCanvas(item.crop.w * scale, item.crop.h * scale);
+    await page.render({ canvas: region, viewport }).promise;
+    const size = rotatedSize({ w: region.width, h: region.height }, item.rotation);
     const canvas = createCanvas(size.w, size.h);
-    drawCrop(canvas, full, crop, item.rotation);
-    releaseCanvas(full);
+    drawCrop(canvas, region, { x: 0, y: 0, w: region.width, h: region.height }, item.rotation);
+    releaseCanvas(region);
     return canvas;
   } finally {
     await pdf.loadingTask.destroy();

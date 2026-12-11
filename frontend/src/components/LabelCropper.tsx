@@ -1,12 +1,13 @@
-import { type ChangeEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react';
+import { type ChangeEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { LabelCard } from '@/components/LabelCard';
 import { forgetPreview } from '@/components/ResultPreview';
 import { Button, Select } from '@/components/ui';
 import { type DetectMode, LAYOUTS, type LayoutId, layoutById } from '@/lib/label-geometry';
-import { cropsFor, DEFAULT_SETTINGS, EMPTY_ITEMS, itemRotation, itemsReducer, type OutputFormat, type Settings } from '@/lib/label-items';
+import { cropsFor, DEFAULT_SETTINGS, EMPTY_ITEMS, type ItemsAction, itemRotation, itemsReducer, type OutputFormat, type Settings } from '@/lib/label-items';
 import { buildPdf, pdfToPngs, pngBundle, saveFile } from '@/lib/label-output';
 import { isSupported, type LabelPage, LIMITS, readSource, releasePage, SourceError } from '@/lib/label-sources';
+import { openPrintTab, printPdf, printsInPage, releasePrintFrame } from '@/lib/print';
 
 const ACCEPT = '.pdf,application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp';
 
@@ -19,8 +20,8 @@ const DETECT_OPTIONS: { value: DetectMode; label: string }[] = [
 const MARGIN_OPTIONS = [0, 1, 2, 4, 6];
 
 const FORMAT_OPTIONS: { value: OutputFormat; label: string }[] = [
-  { value: 'pdf', label: 'PDF (Best for Printing)' },
-  { value: 'png', label: 'PNG Images, 300 DPI' },
+  { value: 'pdf', label: 'PDF' },
+  { value: 'png', label: 'PNG Images (300 DPI)' },
 ];
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -51,7 +52,7 @@ function SettingsBar({ settings, onChange }: { settings: Settings; onChange: (ch
   const id = useId();
   const pick = (e: ChangeEvent<HTMLSelectElement>) => e.target.value;
   return (
-    <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @3xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
       <Field label="Label Size" id={`${id}-size`}>
         <Select id={`${id}-size`} value={settings.layout} onChange={e => onChange({ layout: pick(e) as LayoutId })}>
           {LAYOUTS.map(l => (
@@ -135,12 +136,18 @@ function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: 
 }
 
 type Progress = { file: string; index: number; total: number };
+type Task = 'download' | 'print';
+
+function discard(page: LabelPage): void {
+  forgetPreview(page.preview.url);
+  releasePage(page);
+}
 
 export function LabelCropper() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [state, dispatch] = useReducer(itemsReducer, EMPTY_ITEMS);
+  const [state, setState] = useState(EMPTY_ITEMS);
   const [progress, setProgress] = useState<Progress | null>(null);
-  const [building, setBuilding] = useState(false);
+  const [task, setTask] = useState<Task | null>(null);
   const [dragging, setDragging] = useState(false);
   const [status, setStatus] = useState('');
   const [problems, setProblems] = useState<string[]>([]);
@@ -149,7 +156,14 @@ export function LabelCropper() {
   const stateRef = useRef(state);
   const queue = useRef(Promise.resolve());
   const alive = useRef(true);
-  stateRef.current = state;
+
+  const dispatch = useCallback((action: ItemsAction) => {
+    const before = stateRef.current;
+    const after = itemsReducer(before, action);
+    for (const page of before.pages) if (!after.pages.includes(page)) discard(page);
+    stateRef.current = after;
+    setState(after);
+  }, []);
 
   const layout = layoutById(settings.layout);
   const slot = useMemo(() => ({ w: layout.slots[0]?.w ?? 288, h: layout.slots[0]?.h ?? 432 }), [layout]);
@@ -159,56 +173,63 @@ export function LabelCropper() {
     alive.current = true;
     return () => {
       alive.current = false;
-      for (const page of stateRef.current.pages) releasePage(page);
+      for (const page of stateRef.current.pages) discard(page);
+      releasePrintFrame();
     };
   }, []);
 
-  const changeSettings = useCallback((change: Partial<Settings>) => {
-    const next = { ...settingsRef.current, ...change };
-    settingsRef.current = next;
-    setSettings(next);
-    if ('layout' in change || 'detect' in change || 'margin' in change) dispatch({ type: 'redetect', detect: page => cropsFor(page, next) });
-  }, []);
+  const changeSettings = useCallback(
+    (change: Partial<Settings>) => {
+      const next = { ...settingsRef.current, ...change };
+      settingsRef.current = next;
+      setSettings(next);
+      if ('layout' in change || 'detect' in change || 'margin' in change) dispatch({ type: 'redetect', detect: page => cropsFor(page, next) });
+    },
+    [dispatch],
+  );
 
-  const addFiles = useCallback((incoming: File[]) => {
-    if (incoming.length === 0) return;
-    queue.current = queue.current.then(async () => {
-      const issues: string[] = [];
-      const supported = incoming.filter(file => {
-        if (isSupported(file)) return true;
-        issues.push(`${file.name} is not a PDF or a supported image.`);
-        return false;
-      });
-      const files = supported.slice(0, LIMITS.files);
-      if (supported.length > files.length) issues.push(`Only the first ${LIMITS.files} files were added.`);
+  const addFiles = useCallback(
+    (incoming: File[]) => {
+      if (incoming.length === 0) return;
+      queue.current = queue.current.then(async () => {
+        const issues: string[] = [];
+        const supported = incoming.filter(file => {
+          if (isSupported(file)) return true;
+          issues.push(`${file.name} is not a PDF or a supported image.`);
+          return false;
+        });
+        const files = supported.slice(0, LIMITS.files);
+        if (supported.length > files.length) issues.push(`Only the first ${LIMITS.files} files were added.`);
 
-      let found = 0;
-      for (const [index, file] of files.entries()) {
+        let found = 0;
+        for (const [index, file] of files.entries()) {
+          if (!alive.current) return;
+          const budget = LIMITS.pages - stateRef.current.pages.length;
+          if (budget <= 0) {
+            issues.push(`The limit is ${LIMITS.pages} pages at a time. Download or clear these labels to add more.`);
+            break;
+          }
+          setProgress({ file: file.name, index, total: files.length });
+          try {
+            const { read, total } = await readSource(file, budget, page => {
+              if (!alive.current) return releasePage(page);
+              const crops = cropsFor(page, settingsRef.current);
+              found += crops.length;
+              dispatch({ type: 'add', page, crops });
+            });
+            if (read < total) issues.push(`Only the first ${read} of ${total} pages of ${file.name} were added. The limit is ${LIMITS.pages} pages at a time.`);
+          } catch (err) {
+            issues.push(err instanceof SourceError ? err.message : `${file.name} could not be read.`);
+          }
+        }
         if (!alive.current) return;
-        const budget = LIMITS.pages - stateRef.current.pages.length;
-        if (budget <= 0) {
-          issues.push(`The limit is ${LIMITS.pages} pages at a time. Download or clear these labels to add more.`);
-          break;
-        }
-        setProgress({ file: file.name, index, total: files.length });
-        try {
-          await readSource(file, budget, page => {
-            if (!alive.current) return releasePage(page);
-            const crops = cropsFor(page, settingsRef.current);
-            found += crops.length;
-            stateRef.current = itemsReducer(stateRef.current, { type: 'add', page, crops });
-            dispatch({ type: 'add', page, crops });
-          });
-        } catch (err) {
-          issues.push(err instanceof SourceError ? err.message : `${file.name} could not be read.`);
-        }
-      }
-      if (!alive.current) return;
-      setProgress(null);
-      setProblems(issues);
-      setStatus(found > 0 ? `Found ${plural(found, 'label')}. Check each crop, then download.` : files.length > 0 ? 'No labels were added.' : '');
-    });
-  }, []);
+        setProgress(null);
+        setProblems(issues);
+        setStatus(found > 0 ? `Found ${plural(found, 'label')}. Check each crop, then download.` : files.length > 0 ? 'No labels were added.' : '');
+      });
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
     let depth = 0;
@@ -252,84 +273,112 @@ export function LabelCropper() {
     };
   }, [addFiles]);
 
-  const removeItem = useCallback((id: string) => {
-    const before = stateRef.current;
-    const after = itemsReducer(before, { type: 'remove', id });
-    for (const page of before.pages) {
-      if (!after.pages.includes(page)) {
-        forgetPreview(page.preview.url);
-        releasePage(page);
-      }
-    }
-    stateRef.current = after;
-    dispatch({ type: 'remove', id });
-    setStatus('Label removed.');
-  }, []);
+  const removeItem = useCallback(
+    (id: string) => {
+      dispatch({ type: 'remove', id });
+      setStatus('Label removed.');
+    },
+    [dispatch],
+  );
 
   function clearAll() {
-    if (building || progress) return;
-    for (const page of state.pages) {
-      forgetPreview(page.preview.url);
-      releasePage(page);
-    }
-    stateRef.current = EMPTY_ITEMS;
+    if (task || progress) return;
     dispatch({ type: 'clear' });
     setProblems([]);
     setStatus('All labels cleared.');
   }
 
-  async function download() {
-    if (building || progress || state.items.length === 0) return;
-    setBuilding(true);
+  function buildCurrentPdf(): Promise<Uint8Array> {
+    const output = state.items.flatMap(item => {
+      const page = pagesById.get(item.pageId);
+      return page ? [{ page, crop: item.crop, rotation: itemRotation(item, settings) }] : [];
+    });
+    return buildPdf(output, layout);
+  }
+
+  async function run(kind: Task, work: () => Promise<void>) {
+    if (task || progress || state.items.length === 0) return;
+    setTask(kind);
     setProblems([]);
     setStatus(`Preparing ${plural(state.items.length, 'label')}…`);
     try {
-      const output = state.items.flatMap(item => {
-        const page = pagesById.get(item.pageId);
-        return page ? [{ page, crop: item.crop, rotation: itemRotation(item, settings) }] : [];
-      });
+      await work();
+    } catch (err) {
+      console.error(`Label ${kind} failed:`, err);
+      setStatus('');
+      setProblems(['Something went wrong while building your labels. Please try again.']);
+    } finally {
+      setTask(null);
+    }
+  }
+
+  const download = () =>
+    run('download', async () => {
       const name = baseName(state.pages, settings.layout);
-      const pdf = await buildPdf(output, layout);
+      const pdf = await buildCurrentPdf();
       if (settings.format === 'pdf') {
         saveFile(pdf, `${name}.pdf`, 'application/pdf');
-        setStatus(`Downloaded ${name}.pdf with ${plural(output.length, 'label')}.`);
+        setStatus(`Downloaded ${name}.pdf with ${plural(state.items.length, 'label')}.`);
       } else {
         const bundle = pngBundle(await pdfToPngs(pdf), name);
         saveFile(bundle.data, bundle.name, bundle.type);
         setStatus(`Downloaded ${bundle.name}.`);
       }
-    } catch (err) {
-      console.error('Label export failed:', err);
-      setStatus('');
-      setProblems(['Something went wrong while building your labels. Please try again.']);
-    } finally {
-      setBuilding(false);
-    }
-  }
+    });
+
+  const print = () => {
+    if (task || progress || state.items.length === 0) return;
+    const inPage = printsInPage();
+    const tab = inPage ? null : openPrintTab();
+    return run('print', async () => {
+      const name = baseName(state.pages, settings.layout);
+      const pdf = await buildCurrentPdf().catch(err => {
+        tab?.close();
+        throw err;
+      });
+      const tip = `Print at 100% scale on ${layout.label} paper.`;
+      if (!inPage && !tab) {
+        saveFile(pdf, `${name}.pdf`, 'application/pdf');
+        setStatus(`Your browser blocked the print tab, so ${name}.pdf was downloaded instead. ${tip}`);
+        return;
+      }
+      try {
+        await printPdf(pdf, tab);
+        setStatus(tab ? `Your labels opened in a new tab. ${tip}` : `Print dialog opened. ${tip}`);
+      } catch {
+        saveFile(pdf, `${name}.pdf`, 'application/pdf');
+        setStatus(`Printing is not available here, so ${name}.pdf was downloaded instead. ${tip}`);
+      }
+    });
+  };
 
   const count = state.items.length;
   const sheets = Math.ceil(count / layout.slots.length);
-  const busy = building || progress !== null;
+  const busy = task !== null || progress !== null;
+  const message = progress ? `Reading ${progress.file}${progress.total > 1 ? ` (${progress.index + 1} of ${progress.total})` : ''}…` : status;
 
   return (
     <div className="@container">
-      <SettingsBar settings={settings} onChange={changeSettings} />
+      <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} />
 
       <div className="mt-4">
-        <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} />
+        <SettingsBar settings={settings} onChange={changeSettings} />
       </div>
 
-      <div aria-live="polite" className="mt-3 min-h-5 text-sm text-slate-700 dark:text-slate-300">
-        {progress ? (
-          <p>
-            Reading {progress.file}
-            {progress.total > 1 ? ` (${progress.index + 1} of ${progress.total})` : ''}…
-          </p>
-        ) : (
-          status && <p>{status}</p>
+      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${message || count > 0 ? 'mt-4 min-h-8' : ''}`}>
+        <p aria-live="polite" className="min-w-0 flex-1 text-sm text-pretty text-slate-700 dark:text-slate-300">
+          {message}
+        </p>
+        {count > 0 && (
+          <Button variant="ghost" size="sm" onClick={clearAll} aria-disabled={busy || undefined}>
+            <Icon name="remove" />
+            Clear All
+          </Button>
         )}
+      </div>
+      <div aria-live="assertive">
         {problems.length > 0 && (
-          <ul className="mt-2 space-y-1 rounded-lg bg-red-500/5 px-3 py-2 text-red-800 ring-1 ring-red-500/25 dark:text-red-300">
+          <ul className="mt-2 space-y-1 rounded-lg bg-red-500/5 px-3 py-2 text-sm text-red-800 ring-1 ring-red-500/25 dark:text-red-300">
             {problems.map(p => (
               <li key={p}>{p}</li>
             ))}
@@ -340,7 +389,7 @@ export function LabelCropper() {
       {count > 0 && (
         <>
           <h2 className="sr-only">Your Labels</h2>
-          <ul className="mt-4 grid gap-3 sm:gap-4 xl:grid-cols-2">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {state.items.map((item, index) => {
               const page = pagesById.get(item.pageId);
               if (!page) return null;
@@ -359,18 +408,28 @@ export function LabelCropper() {
             })}
           </ul>
 
-          <div className="sticky bottom-0 z-10 mt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-3 shadow-[0_-1px_2px_rgb(15_23_42/0.04),0_8px_24px_-6px_rgb(15_23_42/0.18)] ring-1 ring-slate-900/10 backdrop-blur dark:bg-slate-900/95 dark:ring-white/15">
-              <p className="w-full min-w-0 text-sm text-slate-700 sm:w-auto sm:flex-1 dark:text-slate-300">
+          <div className="sticky bottom-0 z-10 mt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-2.5 pl-4 shadow-[0_-1px_2px_rgb(15_23_42/0.04),0_8px_24px_-6px_rgb(15_23_42/0.2)] ring-1 ring-slate-900/10 backdrop-blur max-sm:pl-2.5 dark:bg-slate-900/95 dark:ring-white/15">
+              <p className="min-w-0 text-sm text-slate-700 max-sm:w-full max-sm:px-1.5 sm:flex-1 dark:text-slate-300">
                 <span className="font-semibold text-slate-900 dark:text-white">{plural(count, 'label')}</span>
-                {layout.slots.length > 1 ? ` on ${plural(sheets, 'page')}` : ''} · {layout.label}
+                <span className="text-slate-500 dark:text-slate-400">
+                  {' · '}
+                  {layout.slots.length > 1 ? `${plural(sheets, 'page')}, ${layout.label}` : layout.label}
+                </span>
               </p>
-              <Button variant="ghost" onClick={clearAll} aria-disabled={busy || undefined}>
-                Clear All
+              <Button variant="secondary" onClick={print} aria-disabled={busy || undefined} className="max-sm:flex-1">
+                <Icon name="print" />
+                {task === 'print' ? 'Preparing…' : 'Print'}
               </Button>
               <Button onClick={download} aria-disabled={busy || undefined} className="max-sm:flex-1">
                 <Icon name="download" />
-                {building ? 'Preparing…' : settings.format === 'pdf' ? 'Download PDF' : 'Download PNG'}
+                {task === 'download' ? (
+                  'Preparing…'
+                ) : (
+                  <span>
+                    Download<span className="max-[25rem]:sr-only"> {settings.format === 'pdf' ? 'PDF' : 'PNG'}</span>
+                  </span>
+                )}
               </Button>
             </div>
           </div>

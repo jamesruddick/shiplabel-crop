@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { Link } from 'react-router';
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,box-shadow,transform] duration-150 ease-out cursor-pointer active:translate-y-px disabled:pointer-events-none aria-disabled:cursor-progress aria-disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-[background-color,box-shadow,transform] duration-150 ease-out cursor-pointer active:translate-y-px disabled:pointer-events-none aria-disabled:cursor-progress aria-disabled:opacity-50';
 
 const variants = {
   primary:
@@ -19,8 +19,8 @@ const sizes = {
   xs: 'min-h-6 px-2 text-xs',
 } as const;
 
-export type ButtonVariant = keyof typeof variants;
-export type ButtonSize = keyof typeof sizes;
+type ButtonVariant = keyof typeof variants;
+type ButtonSize = keyof typeof sizes;
 
 export function Button({
   variant = 'primary',

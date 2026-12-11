@@ -23,6 +23,26 @@ test('downloads one vector PDF with a 4x6 page per label', async ({ page }) => {
   await expect(page.getByText('Downloaded labels-4x6.pdf with 3 labels.')).toBeVisible();
 });
 
+test('prints through the print dialog, or downloads the PDF where the browser cannot', async ({ page }) => {
+  await page.evaluate(() => {
+    const calls = { count: 0 };
+    Object.assign(window, { printCalls: calls });
+    new MutationObserver(() => {
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Labels for Printing"]');
+      frame?.addEventListener('load', () => {
+        if (frame.contentWindow) frame.contentWindow.print = () => calls.count++;
+      });
+    }).observe(document.body, { childList: true });
+  });
+  await page.getByRole('button', { name: 'Print' }).click();
+  const outcome = page.getByText(/Print dialog opened\.|was downloaded instead\./);
+  await expect(outcome).toBeVisible({ timeout: 15_000 });
+  await expect(outcome).toContainText('Print at 100% scale on 4 × 6 in paper.');
+  const printed = await page.evaluate(() => (window as unknown as { printCalls: { count: number } }).printCalls.count);
+  if ((await outcome.textContent())?.startsWith('Print dialog')) expect(printed).toBe(1);
+  await expect(page.getByRole('button', { name: 'Print' })).not.toHaveAttribute('aria-disabled');
+});
+
 test('downloads PNG images as a zip', async ({ page }) => {
   await page.getByLabel('Download As').selectOption('png');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PNG' }).click()]);

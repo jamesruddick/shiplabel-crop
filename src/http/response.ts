@@ -9,7 +9,7 @@ export function apiError(c: AppContext, status: ErrorStatus, code: string, messa
   return c.json(body, status);
 }
 
-export type ErrorResponse = ReturnType<typeof apiError>;
+type ErrorResponse = ReturnType<typeof apiError>;
 
 export function notFound(c: AppContext): ErrorResponse {
   return apiError(c, 404, 'not_found', 'Not found.');

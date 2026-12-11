@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS: Settings = { layout: '4x6', detect: 'label', marg
 
 export type CropItem = { id: string; pageId: string; crop: Rect; detected: Rect; turns: number; edited: boolean };
 
-export type ItemsState = { pages: LabelPage[]; items: CropItem[] };
+type ItemsState = { pages: LabelPage[]; items: CropItem[] };
 
 export const EMPTY_ITEMS: ItemsState = { pages: [], items: [] };
 
@@ -62,7 +62,7 @@ export function itemsReducer(state: ItemsState, action: ItemsAction): ItemsState
     case 'rotate':
       return update(state, action.id, item => ({ ...item, turns: (item.turns + action.by + 4) % 4, edited: true }));
     case 'reset':
-      return update(state, action.id, item => ({ ...item, crop: item.detected, turns: 0 }));
+      return update(state, action.id, item => ({ ...item, crop: item.detected, turns: 0, edited: false }));
     case 'duplicate': {
       const at = state.items.findIndex(item => item.id === action.id);
       const source = state.items[at];

@@ -21,7 +21,7 @@ function grid(page: { w: number; h: number }, paint: (fill: (r: Rect) => void, o
     fill({ x: r.x + r.w - 2, y: r.y, w: 2, h: r.h });
   };
   paint(fill, outline);
-  return { cols, rows, cell: CELL, ink };
+  return { cols, rows, cell: CELL, width: page.w, height: page.h, ink };
 }
 
 const detect = (g: InkGrid, mode: 'label' | 'trim' | 'page' = 'label', margin = 0) =>
@@ -86,6 +86,21 @@ describe('label detection', () => {
     expect(crop?.x).toBe(0);
     expect(crop?.y).toBe(0);
     near(crop as Rect, { x: 0, y: 0, w: 298, h: 442 });
+  });
+
+  it('maps cells back to page units when the grid does not divide the preview evenly', () => {
+    const preview = { width: 1200 * (612 / 792), height: 1200 };
+    const cell = 5;
+    const cols = Math.ceil(preview.width / cell);
+    const rows = Math.ceil(preview.height / cell);
+    const ink = new Uint8Array(cols * rows);
+    const scale = preview.height / LETTER.h;
+    const label = { x: 300, y: 330, w: 288, h: 432 };
+    for (let r = Math.floor((label.y * scale) / cell); r < Math.ceil(((label.y + label.h) * scale) / cell); r++) {
+      for (let c = Math.floor((label.x * scale) / cell); c < Math.ceil(((label.x + label.w) * scale) / cell); c++) ink[r * cols + c] = 1;
+    }
+    const [crop] = detect({ cols, rows, cell, width: preview.width, height: preview.height, ink });
+    near(crop as Rect, label, (2 * cell) / scale);
   });
 
   it('falls back to the whole page when the page is blank', () => {

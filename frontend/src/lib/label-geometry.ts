@@ -25,7 +25,7 @@ function twoUp(id: LayoutId, label: string, sheet: Size): Layout {
 }
 
 export const LAYOUTS: Layout[] = [
-  single('4x6', '4 × 6 in (Thermal)', inches(4, 6)),
+  single('4x6', '4 × 6 in', inches(4, 6)),
   single('4x4', '4 × 4 in', inches(4, 4)),
   single('100x150', '100 × 150 mm', mm(100, 150)),
   single('100x100', '100 × 100 mm', mm(100, 100)),
@@ -39,7 +39,7 @@ export function layoutById(id: string): Layout {
 
 export const mmToPt = (value: number): number => value * PT_PER_MM;
 
-export type InkGrid = { cols: number; rows: number; cell: number; ink: Uint8Array };
+export type InkGrid = { cols: number; rows: number; cell: number; width: number; height: number; ink: Uint8Array };
 
 type Pixels = { width: number; height: number; data: ArrayLike<number> };
 
@@ -61,7 +61,7 @@ export function inkGrid(pixels: Pixels, cellPx: number): InkGrid {
       if (luma < INK_LUMA) ink[rowBase + Math.floor(x / size)] = 1;
     }
   }
-  return { cols, rows, cell: size, ink };
+  return { cols, rows, cell: size, width, height, ink };
 }
 
 type Box = { r0: number; c0: number; r1: number; c1: number };
@@ -165,7 +165,7 @@ function score(region: Size, page: Size, target: Size, physical: boolean): numbe
   return aspectError * 2 + sizeError - coverage * 0.3;
 }
 
-export type DetectInput = {
+type DetectInput = {
   grid: InkGrid;
   page: Size;
   target: Size;
@@ -184,10 +184,11 @@ export function detectCrops({ grid, page, target, mode, margin, physical }: Dete
   const whole = { x: 0, y: 0, w: page.w, h: page.h };
   if (mode === 'page') return [whole];
   const index = new InkIndex(grid);
-  const unit = page.w / grid.cols;
-  const gap = Math.max(2, Math.round((Math.max(page.w, page.h) * 0.028) / unit));
+  const unitX = (page.w * grid.cell) / grid.width;
+  const unitY = (page.h * grid.cell) / grid.height;
+  const gap = Math.max(2, Math.round((Math.max(page.w, page.h) * 0.028) / Math.max(unitX, unitY)));
   const found = candidates(index, gap);
-  const toRect = (b: Box): Rect => ({ x: b.c0 * unit, y: b.r0 * unit, w: (b.c1 - b.c0) * unit, h: (b.r1 - b.r0) * unit });
+  const toRect = (b: Box): Rect => ({ x: b.c0 * unitX, y: b.r0 * unitY, w: (b.c1 - b.c0) * unitX, h: (b.r1 - b.r0) * unitY });
   const finish = (b: Box) => clampRect(expandRect(toRect(b), margin), page);
   if (found.length === 0) return [whole];
   if (mode === 'trim') return [finish(found[0] as Box)];
@@ -204,7 +205,7 @@ export function detectCrops({ grid, page, target, mode, margin, physical }: Dete
   return picked.sort((a, b) => a.r0 - b.r0 || a.c0 - b.c0).map(finish);
 }
 
-export function expandRect(r: Rect, by: number): Rect {
+function expandRect(r: Rect, by: number): Rect {
   return { x: r.x - by, y: r.y - by, w: r.w + by * 2, h: r.h + by * 2 };
 }
 
@@ -234,7 +235,7 @@ export function rotatedSize(s: Size, rotation: Quarter): Size {
   return rotation === 90 || rotation === 270 ? { w: s.h, h: s.w } : s;
 }
 
-export type PdfBox = { left: number; bottom: number; right: number; top: number };
+type PdfBox = { left: number; bottom: number; right: number; top: number };
 
 export function viewRectToPdf(r: Rect, view: [number, number, number, number], pageRotation: Quarter): PdfBox {
   const [x0, y0, x1, y1] = view;
@@ -249,7 +250,7 @@ export function viewRectToPdf(r: Rect, view: [number, number, number, number], p
   return { left: Math.min(ax, bx), bottom: Math.min(ay, by), right: Math.max(ax, bx), top: Math.max(ay, by) };
 }
 
-export type Placement = { x: number; y: number; width: number; height: number; rotateCcw: number };
+type Placement = { x: number; y: number; width: number; height: number; rotateCcw: number };
 
 export function placeInSlot(content: Size, clockwise: Quarter, slot: Rect, sheetHeight: number): Placement {
   const shown = rotatedSize(content, clockwise);

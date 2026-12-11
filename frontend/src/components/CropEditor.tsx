@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type PointerEvent, useId, useRef } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef } from 'react';
 import { clampRect, type Rect } from '@/lib/label-geometry';
 import type { LabelPage } from '@/lib/label-sources';
 
@@ -36,6 +36,16 @@ export function CropEditor({ page, crop, label, onChange }: { page: LabelPage; c
   const handleSize = Math.max(w, h) * 0.022;
   const minSide = Math.max(w, h) * 0.02;
 
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const holdScroll = (e: TouchEvent) => {
+      if (drag.current) e.preventDefault();
+    };
+    svg.addEventListener('touchmove', holdScroll, { passive: false });
+    return () => svg.removeEventListener('touchmove', holdScroll);
+  }, []);
+
   function toView(e: PointerEvent): { x: number; y: number } {
     const box = svgRef.current?.getBoundingClientRect();
     if (!box || box.width === 0) return { x: 0, y: 0 };
@@ -44,7 +54,7 @@ export function CropEditor({ page, crop, label, onChange }: { page: LabelPage; c
 
   function begin(handle: Handle) {
     return (e: PointerEvent) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || (handle === 'draw' && e.pointerType === 'touch')) return;
       e.stopPropagation();
       e.preventDefault();
       svgRef.current?.setPointerCapture(e.pointerId);
@@ -96,7 +106,7 @@ export function CropEditor({ page, crop, label, onChange }: { page: LabelPage; c
         ref={svgRef}
         viewBox={`0 0 ${w} ${h}`}
         preserveAspectRatio="none"
-        className="absolute inset-0 size-full touch-none"
+        className="absolute inset-0 size-full touch-pan-y"
         onPointerDown={begin('draw')}
         onPointerMove={onPointerMove}
         onPointerUp={end}
@@ -113,7 +123,7 @@ export function CropEditor({ page, crop, label, onChange }: { page: LabelPage; c
           aria-label={label}
           aria-describedby={hintId}
           onKeyDown={onKeyDown}
-          className="group cursor-move"
+          className="group cursor-move touch-none"
           onPointerDown={begin('move')}>
           <rect x={crop.x} y={crop.y} width={crop.w} height={crop.h} className="fill-transparent" />
           <rect
@@ -126,7 +136,7 @@ export function CropEditor({ page, crop, label, onChange }: { page: LabelPage; c
           />
         </g>
         {CORNERS.map(c => (
-          <g key={c} className={c === 'nw' || c === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'} onPointerDown={begin(c)}>
+          <g key={c} className={`touch-none ${c === 'nw' || c === 'se' ? 'cursor-nwse-resize' : 'cursor-nesw-resize'}`} onPointerDown={begin(c)}>
             <circle {...corner(c)} r={handleSize * 1.6} className="fill-transparent" />
             <circle {...corner(c)} r={handleSize / 2} vectorEffect="non-scaling-stroke" className="fill-white stroke-indigo-600 stroke-2" />
           </g>
