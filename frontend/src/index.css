@@ -86,3 +86,103 @@ main:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+.print-sheets {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  body > :not(.print-sheets) {
+    display: none !important;
+  }
+
+  .print-sheets {
+    display: block;
+  }
+
+  .print-sheets img {
+    display: block;
+    width: var(--sheet-w);
+    height: var(--sheet-h);
+  }
+
+  .print-sheets img + img {
+    break-before: page;
+  }
+}
+
+/* Named pages per layout: keep in step with LAYOUTS in label-geometry.ts. */
+.print-sheets[data-sheet="4x6"] {
+  --sheet-w: 4in;
+  --sheet-h: 6in;
+}
+.print-sheets[data-sheet="4x6"] img {
+  page: sheet-4x6;
+}
+@page sheet-4x6 {
+  size: 4in 6in;
+  margin: 0;
+}
+.print-sheets[data-sheet="4x4"] {
+  --sheet-w: 4in;
+  --sheet-h: 4in;
+}
+.print-sheets[data-sheet="4x4"] img {
+  page: sheet-4x4;
+}
+@page sheet-4x4 {
+  size: 4in 4in;
+  margin: 0;
+}
+.print-sheets[data-sheet="100x150"] {
+  --sheet-w: 100mm;
+  --sheet-h: 150mm;
+}
+.print-sheets[data-sheet="100x150"] img {
+  page: sheet-100x150;
+}
+@page sheet-100x150 {
+  size: 100mm 150mm;
+  margin: 0;
+}
+.print-sheets[data-sheet="100x100"] {
+  --sheet-w: 100mm;
+  --sheet-h: 100mm;
+}
+.print-sheets[data-sheet="100x100"] img {
+  page: sheet-100x100;
+}
+@page sheet-100x100 {
+  size: 100mm 100mm;
+  margin: 0;
+}
+.print-sheets[data-sheet="letter-2up"] {
+  --sheet-w: 8.5in;
+  --sheet-h: 11in;
+}
+.print-sheets[data-sheet="letter-2up"] img {
+  page: sheet-letter;
+}
+@page sheet-letter {
+  size: 8.5in 11in;
+  margin: 0;
+}
+.print-sheets[data-sheet="a4-2up"] {
+  --sheet-w: 210mm;
+  --sheet-h: 297mm;
+}
+.print-sheets[data-sheet="a4-2up"] img {
+  page: sheet-a4;
+}
+@page sheet-a4 {
+  size: 210mm 297mm;
+  margin: 0;
+}

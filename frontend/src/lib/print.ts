@@ -1,59 +1,30 @@
-let frame: { element: HTMLIFrameElement; url: string } | null = null;
+import type { LayoutId } from '@/lib/label-geometry';
 
-const FRAME_CLASSES = 'pointer-events-none fixed right-0 bottom-0 size-px opacity-0';
-const PRINT_DELAY_MS = 250;
-const LOAD_TIMEOUT_MS = 8_000;
+let sheets: { element: HTMLElement; urls: string[] } | null = null;
 
-export function releasePrintFrame(): void {
-  if (!frame) return;
-  frame.element.remove();
-  URL.revokeObjectURL(frame.url);
-  frame = null;
+export function releasePrintSheets(): void {
+  if (!sheets) return;
+  sheets.element.remove();
+  for (const url of sheets.urls) URL.revokeObjectURL(url);
+  sheets = null;
 }
 
-const SAFARI = /^((?!chrome|chromium|crios|fxios|android|edg).)*safari/i;
-
-export function printsInPage(): boolean {
-  return !window.matchMedia('(pointer: coarse)').matches && !SAFARI.test(navigator.userAgent);
-}
-
-export function openPrintTab(): Window | null {
-  return window.open('', '_blank');
-}
-
-export function printPdf(data: Uint8Array, tab: Window | null): Promise<void> {
-  const url = URL.createObjectURL(new Blob([data as BlobPart], { type: 'application/pdf' }));
-  if (tab) {
-    tab.location.href = url;
-    setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
-    return Promise.resolve();
-  }
-  releasePrintFrame();
-  const element = document.createElement('iframe');
-  element.className = FRAME_CLASSES;
-  element.title = 'Labels for Printing';
-  element.tabIndex = -1;
+export async function printSheets(pngs: Uint8Array[], layout: LayoutId): Promise<void> {
+  releasePrintSheets();
+  const element = document.createElement('div');
+  element.className = 'print-sheets';
+  element.dataset.sheet = layout;
   element.setAttribute('aria-hidden', 'true');
-  frame = { element, url };
-  return new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Print frame did not load.')), LOAD_TIMEOUT_MS);
-    element.addEventListener(
-      'load',
-      () => {
-        clearTimeout(timeout);
-        setTimeout(() => {
-          try {
-            element.contentWindow?.focus();
-            element.contentWindow?.print();
-            resolve();
-          } catch (err) {
-            reject(err);
-          }
-        }, PRINT_DELAY_MS);
-      },
-      { once: true },
-    );
-    element.src = url;
-    document.body.appendChild(element);
+  const urls = pngs.map(png => URL.createObjectURL(new Blob([png as BlobPart], { type: 'image/png' })));
+  sheets = { element, urls };
+  const images = urls.map(url => {
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = url;
+    element.appendChild(img);
+    return img;
   });
+  document.body.appendChild(element);
+  await Promise.all(images.map(img => img.decode()));
+  window.print();
 }

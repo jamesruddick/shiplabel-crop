@@ -4,13 +4,12 @@ import { Icon } from '@/components/Icon';
 import { LabelCard } from '@/components/LabelCard';
 import { forgetPreview } from '@/components/ResultPreview';
 import { Button, Select, type SelectOption } from '@/components/ui';
-import { ClipboardUnavailable, pastedFiles, readClipboardFiles } from '@/lib/clipboard';
 import { type DetectMode, LAYOUTS, type LayoutId, layoutById } from '@/lib/label-geometry';
 import { cropsFor, DEFAULT_SETTINGS, EMPTY_ITEMS, type ItemsAction, itemRotation, itemsReducer, type OutputFormat, type Settings } from '@/lib/label-items';
 import { buildPdf, pdfToPngs, pngBundle, saveFile } from '@/lib/label-output';
 import type { LabelPage } from '@/lib/label-page';
 import { isSupported, LIMITS, readSource, releasePage, SourceError } from '@/lib/label-sources';
-import { openPrintTab, printPdf, printsInPage, releasePrintFrame } from '@/lib/print';
+import { printSheets, releasePrintSheets } from '@/lib/print';
 
 const ACCEPT = '.pdf,application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp';
 
@@ -73,7 +72,7 @@ function SettingsBar({ settings, onChange }: { settings: Settings; onChange: (ch
   );
 }
 
-function DropZone({ compact, dragging, onFiles, onPaste }: { compact: boolean; dragging: boolean; onFiles: (files: File[]) => void; onPaste: () => void }) {
+function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: boolean; onFiles: (files: File[]) => void }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const actions = (
@@ -81,10 +80,6 @@ function DropZone({ compact, dragging, onFiles, onPaste }: { compact: boolean; d
       <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
         <Icon name="upload" />
         Choose Files
-      </Button>
-      <Button variant="secondary" size="sm" onClick={onPaste}>
-        <Icon name="paste" />
-        Paste
       </Button>
     </div>
   );
@@ -118,7 +113,7 @@ function DropZone({ compact, dragging, onFiles, onPaste }: { compact: boolean; d
           {compact ? 'Add More Labels' : 'Drop Label PDFs or Images Here'}
         </span>
         <span className="text-sm text-pretty text-slate-600 dark:text-slate-400">
-          {compact ? 'Drop, paste or choose more files.' : 'Choose files, drop them anywhere on the page, or paste a copied PDF or screenshot.'}
+          {compact ? 'Drop or choose more files.' : 'Choose files or drop them anywhere on the page.'}
         </span>
       </label>
       {actions}
@@ -192,7 +187,7 @@ export function LabelCropper() {
     return () => {
       alive.current = false;
       for (const page of stateRef.current.pages) discard(page);
-      releasePrintFrame();
+      releasePrintSheets();
     };
   }, []);
 
@@ -277,23 +272,15 @@ export function LabelCropper() {
       setDragging(false);
       addFiles([...(e.dataTransfer?.files ?? [])]);
     };
-    const onPaste = (e: ClipboardEvent) => {
-      const files = pastedFiles(e.clipboardData);
-      if (files.length === 0) return;
-      e.preventDefault();
-      addFiles(files);
-    };
     window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragleave', onLeave);
     window.addEventListener('dragover', onOver);
     window.addEventListener('drop', onDrop);
-    document.addEventListener('paste', onPaste);
     return () => {
       window.removeEventListener('dragenter', onEnter);
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('dragover', onOver);
       window.removeEventListener('drop', onDrop);
-      document.removeEventListener('paste', onPaste);
     };
   }, [addFiles]);
 
@@ -304,20 +291,6 @@ export function LabelCropper() {
     },
     [dispatch],
   );
-
-  async function pasteFromClipboard() {
-    try {
-      const files = await readClipboardFiles();
-      if (files.length > 0) return addFiles(files);
-      setProblems(['There is no PDF or image on your clipboard. Copy a label, then try Paste again.']);
-    } catch (err) {
-      setProblems([
-        err instanceof ClipboardUnavailable
-          ? 'This browser cannot paste from a button. Press Ctrl+V or ⌘V instead.'
-          : 'Pasting was blocked. Allow clipboard access, or press Ctrl+V or ⌘V instead.',
-      ]);
-    }
-  }
 
   function clearAll() {
     if (task || progress) return;
@@ -364,31 +337,19 @@ export function LabelCropper() {
       }
     });
 
-  const print = () => {
-    if (task || progress || state.items.length === 0) return;
-    const inPage = printsInPage();
-    const tab = inPage ? null : openPrintTab();
-    return run('print', async () => {
+  const print = () =>
+    run('print', async () => {
       const name = baseName(state.pages, settings.layout);
-      const pdf = await buildCurrentPdf().catch(err => {
-        tab?.close();
-        throw err;
-      });
+      const pdf = await buildCurrentPdf();
       const tip = `Print at 100% scale on ${layout.label} paper.`;
-      if (!inPage && !tab) {
-        saveFile(pdf, `${name}.pdf`, 'application/pdf');
-        setStatus(`Your browser blocked the print tab, so ${name}.pdf was downloaded instead. ${tip}`);
-        return;
-      }
       try {
-        await printPdf(pdf, tab);
-        setStatus(tab ? `Your labels opened in a new tab. ${tip}` : `Print dialog opened. ${tip}`);
+        await printSheets(await pdfToPngs(pdf), settings.layout);
+        setStatus(`Print dialog opened. ${tip}`);
       } catch {
         saveFile(pdf, `${name}.pdf`, 'application/pdf');
         setStatus(`Printing is not available here, so ${name}.pdf was downloaded instead. ${tip}`);
       }
     });
-  };
 
   const count = state.items.length;
   const sheets = Math.ceil(count / layout.slots.length);
@@ -397,7 +358,7 @@ export function LabelCropper() {
 
   return (
     <div className="@container">
-      <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} onPaste={pasteFromClipboard} />
+      <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} />
 
       <div className="mt-4">
         <SettingsBar settings={settings} onChange={changeSettings} />

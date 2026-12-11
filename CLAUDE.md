@@ -82,7 +82,7 @@ frontend/src/
   lib/                   label-geometry.ts (pure: detection, coordinates, layouts, placement),
                          label-items.ts (pure reducer + settings), label-page.ts (LabelPage type),
                          label-sources.ts (read files),
-                         label-output.ts (build PDF/PNG), print.ts, clipboard.ts, pdfjs.ts (lazy loaders), zip.ts, canvas.ts
+                         label-output.ts (build PDF/PNG), print.ts, pdfjs.ts (lazy loaders), zip.ts, canvas.ts
 tests/                   Vitest (*.test.ts); helpers.ts
 e2e/                     Playwright (*.e2e.ts); fixtures.ts blocks off-localhost requests
 ```
@@ -182,9 +182,8 @@ scrollbar gutter for the same reason.
 The cropper renders only static markup on the server (settings and the drop zone); everything that
 depends on files appears after user action, so nothing shifts on load. Positions inside the crop
 editor are SVG attributes (`viewBox` in page units), never inline styles, because of the CSP. The
-whole window accepts dropped files and the document accepts pasted files while the cropper is mounted.
-The Paste button reads `navigator.clipboard.read()` (`lib/clipboard.ts`); it needs a user gesture on iOS,
-and any failure points to Ctrl+V or ⌘V.
+whole window accepts dropped files while the cropper is mounted. There is no paste: iOS asks for a
+second confirmation on every clipboard read, so the feature was dropped.
 The crop box is keyboard operable: arrows move it, Shift+arrows resize, Alt for fine steps.
 
 Order inside the tool card: drop zone (compact once labels exist), settings (2×2, 4 across from
@@ -193,10 +192,11 @@ region) with Clear All, the label cards (1 column, 2 from `sm`, 3 from `xl`), th
 the count, Print and Download. The bar always renders; with no labels both buttons are `disabled`. Card actions are icon buttons with `title` and an accessible name,
 showing text only when the card is wide enough.
 
-Print builds the same PDF as Download. Where the pointer is fine and the browser is not Safari it
-loads the PDF into one hidden iframe (`lib/print.ts`) and calls `print()`; elsewhere a tab opened
-synchronously in the click handler (so it is not blocked) navigates to the PDF. If the frame never
-loads (8 s) or printing throws, or the tab was blocked, the PDF downloads instead with a message.
+Print builds the same PDF as Download, renders each sheet to a 300 DPI PNG and prints the page
+itself: `lib/print.ts` appends a hidden `.print-sheets` container and `index.css` shows only it under
+`@media print`, with a named `@page` per layout so the dialog gets the exact paper size. Never print a
+PDF in a frame: Chrome sizes it at 96/72 (4×6 shows as 5.33×8). Keep those `@page` rules in step with
+`LAYOUTS`. If printing throws, the PDF downloads instead with a message.
 
 Leaving the page with labels loaded asks first: route changes go through `useBlocker` (a confirm
 dialog) and closing or reloading the tab triggers `beforeunload`. Labels live only in memory.
@@ -249,7 +249,7 @@ scripts. Drop the `cloudflareinsights` hosts from both files if Web Analytics is
 - `sameOriginGuard` refuses mutating requests with a foreign `Sec-Fetch-Site` or `Origin` (covers JSON,
   unlike `hono/csrf`). `requestBodyLimit` caps `/api/*` bodies at 64 KB.
 - `Permissions-Policy` denies camera, microphone, geolocation, payment and USB in both header sources.
-- `img-src` allows `blob:` for label previews and `frame-src` allows `blob:` for the print frame. pdf.js runs with `useWasm: false` and its worker is a
+- `img-src` allows `blob:` for label previews and print sheets. pdf.js runs with `useWasm: false` and its worker is a
   same-origin asset, so the CSP needs no `wasm-unsafe-eval`, `worker-src` or `unsafe-eval`.
 
 ## SEO and caching

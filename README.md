@@ -13,7 +13,7 @@ the browser: labels are never uploaded, and there is no account, watermark or li
 - **Adjustable.** Drag the crop box or its corners (or use the arrow keys), rotate, reset, duplicate
   or remove any label. The result preview shows exactly what will print.
 - **Layouts.** 4 × 6 in, 4 × 4 in, 100 × 150 mm, 100 × 100 mm, or two labels per letter or A4 page.
-- **Batches.** Up to 50 files and 200 pages at once, from multi-page PDFs, images or a pasted screenshot.
+- **Batches.** Up to 50 files and 200 pages at once, from multi-page PDFs or images.
 - **Downloads.** One combined PDF, or 300 DPI PNG images (as a ZIP when there are several).
 - **Carrier pages.** `/crop/usps`, `/crop/ups`, `/crop/fedex` and others, each with tips and its own
   metadata for search.

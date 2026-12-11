@@ -23,24 +23,18 @@ test('downloads one vector PDF with a 4x6 page per label', async ({ page }) => {
   await expect(page.getByText('Downloaded labels-4x6.pdf with 3 labels.')).toBeVisible();
 });
 
-test('prints through the print dialog, or downloads the PDF where the browser cannot', async ({ page }) => {
+test('prints each label on its own 4x6 page', async ({ page }) => {
   await page.evaluate(() => {
-    const calls = { count: 0 };
-    Object.assign(window, { printCalls: calls });
-    new MutationObserver(() => {
-      const frame = document.querySelector<HTMLIFrameElement>('iframe[title="Labels for Printing"]');
-      frame?.addEventListener('load', () => {
-        if (frame.contentWindow) frame.contentWindow.print = () => calls.count++;
-      });
-    }).observe(document.body, { childList: true });
+    Object.assign(window, { printCalls: 0, print: () => Object.assign(window, { printCalls: 1 }) });
   });
   await page.getByRole('button', { name: 'Print' }).click();
-  const outcome = page.getByText(/Print dialog opened\.|was downloaded instead\./);
-  await expect(outcome).toBeVisible({ timeout: 15_000 });
-  await expect(outcome).toContainText('Print at 100% scale on 4 × 6 in paper.');
-  const printed = await page.evaluate(() => (window as unknown as { printCalls: { count: number } }).printCalls.count);
-  if ((await outcome.textContent())?.startsWith('Print dialog')) expect(printed).toBe(1);
-  await expect(page.getByRole('button', { name: 'Print' })).not.toHaveAttribute('aria-disabled');
+  await expect(page.getByText('Print dialog opened. Print at 100% scale on 4 × 6 in paper.')).toBeVisible({ timeout: 15_000 });
+  expect(await page.evaluate(() => (window as unknown as { printCalls: number }).printCalls)).toBe(1);
+  await page.emulateMedia({ media: 'print' });
+  const printed = (await page.pdf({ preferCSSPageSize: true })).toString('latin1');
+  const boxes = printed.match(/\/MediaBox \[[^\]]*\]/g) ?? [];
+  expect(boxes).toHaveLength(3);
+  for (const box of boxes) expect(box.replace(/\s+/g, ' ')).toBe('/MediaBox [0 0 288 432]');
 });
 
 test('downloads PNG images as a zip', async ({ page }) => {
@@ -77,8 +71,8 @@ test('passes WCAG 2.2 AA checks with labels loaded', async ({ page }) => {
 });
 
 test('asks before leaving the page with labels loaded', async ({ page }) => {
-  page.once('dialog', dialog => dialog.dismiss());
-  await page.getByRole('link', { name: /^FedEx/ }).click();
+  const [first] = await Promise.all([page.waitForEvent('dialog'), page.getByRole('link', { name: /^FedEx/ }).click()]);
+  await first.dismiss();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('img', { name: /as it will print/ })).toHaveCount(3);
 

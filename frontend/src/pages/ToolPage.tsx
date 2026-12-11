@@ -6,7 +6,7 @@ import { Card } from '@/components/ui';
 import { useRouteMeta } from '@/lib/use-route-head';
 
 const STEPS = [
-  { title: 'Add Your Labels', body: 'Drop label PDFs or images, or paste a screenshot. Multi-page PDFs and many files at once are fine.' },
+  { title: 'Add Your Labels', body: 'Drop label PDFs or images. Multi-page PDFs and many files at once are fine.' },
   { title: 'Check the Crop', body: 'Each label is found automatically. Drag the box to adjust it, rotate it, or split a page into more labels.' },
   { title: 'Download and Print', body: 'Get one print-ready PDF or PNG images. Print at 100% scale on 4 × 6 thermal labels or regular paper.' },
 ];
