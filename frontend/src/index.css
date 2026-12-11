@@ -117,6 +117,15 @@ main:focus-visible {
   .print-sheets img + img {
     break-before: page;
   }
+
+  .print-sheets[data-fit] img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100vh;
+    margin-inline: auto;
+    break-inside: avoid;
+  }
 }
 
 /* Named pages per layout: keep in step with LAYOUTS in label-geometry.ts. */
