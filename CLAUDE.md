@@ -58,7 +58,8 @@ builds `dist/client/` plus the Worker in one `vite build`. Vite plugins live in 
 `package.json`. Two pnpm packages (`.` and `frontend/`) exist only for separate tsconfig and
 dependency concerns; shared compiler options go in `tsconfig.base.json`.
 
-`vite.config.ts` also injects `__BUILD_VERSION__` (`{ commit, dirty }`, shown in the footer).
+`vite.config.ts` also injects `__BUILD_VERSION__` (`{ commit, dirty }`, shown in the footer) and
+`__BUILD_YEAR__` (the footer copyright), so render code never reads the clock.
 
 ### Layout
 
@@ -165,30 +166,29 @@ concise and friendly, in Title Case for headings, labels and buttons.
 Primitives in `components/ui/` accept `ComponentProps<element>`, spread props and compose `className`
 onto a `base` constant. Reuse them instead of copying class strings.
 
-- `Card` / `CardTitle` (heading row with optional `icon` and `meta`). Cards are `@container`s: size
-  card internals with container variants (`@xs:`, `@md:`), not viewport breakpoints.
+- `Card`. Cards are `@container`s: size card internals with container variants (`@xs:`, `@md:`), not
+  viewport breakpoints.
 - `Button` / `ButtonLink`: `variant` and `size`; size with `size`, never padding classes. Defaults to
   `type="button"`. While an action is in flight use `aria-disabled` and ignore the click, not
   `disabled`, which drops keyboard focus.
 - `Select`: a themed select-only combobox (`role="combobox"` + `listbox`, `aria-activedescendant`)
   labelled by `labelId`. It owns the keyboard contract (arrows, Home/End, PageUp/Down, Enter/Space,
   Escape, Tab, type-ahead) and flips its popup up or right when it would leave the viewport.
-- `Skeleton`, `SkeletonText`.
 
-Loading states render the final markup with `SkeletonText` around sample text of similar length, so
-placeholders share the real line metrics, then swap values in with `animate-fade-in` (opacity only).
-Never size a placeholder by guesswork: any mismatch shows as a layout shift. `html` reserves the
+A loading state renders the final markup around sample text of similar length, so placeholders share
+the real line metrics, then swaps values in with an opacity-only fade. Never size a placeholder by guesswork: any mismatch shows as a layout shift. `html` reserves the
 scrollbar gutter for the same reason.
 The cropper renders only static markup on the server (settings and the drop zone); everything that
 depends on files appears after user action, so nothing shifts on load. Positions inside the crop
 editor are SVG attributes (`viewBox` in page units), never inline styles, because of the CSP. The
-whole window accepts dropped files while the cropper is mounted. There is no paste: iOS asks for a
+whole window accepts dropped files while the cropper is mounted, and a click anywhere in the drop zone
+opens the file picker (keyboard users use Choose Files). There is no paste: iOS asks for a
 second confirmation on every clipboard read, so the feature was dropped.
 The crop box is keyboard operable: arrows move it, Shift+arrows resize, Alt for fine steps.
 
 Order inside the tool card: drop zone (compact once labels exist), settings (2×2, 4 across from
 `@3xl`), a status line (live
-region) with Clear All, the label cards (1 column, 2 from `sm`, 3 from `xl`), then a sticky bar with
+region) with Clear All, the label cards (1 column, 2 from `sm`, 3 from `xl`), then a bar (sticky from `sm`, in flow on phones) with
 the count, Print and Download. The bar always renders; with no labels both buttons are `disabled`. Card actions are icon buttons with `title` and an accessible name,
 showing text only when the card is wide enough.
 
@@ -202,7 +202,7 @@ Leaving the page with labels loaded asks first: route changes go through `useBlo
 dialog) and closing or reloading the tab triggers `beforeunload`. Labels live only in memory.
 
 The header shows a privacy badge (shortened below 400px). The footer has only the brand
-block and a bottom row with the promise and the running commit.
+block and a bottom row with the copyright and the running commit.
 
 ### Errors
 
@@ -264,7 +264,7 @@ scripts. Drop the `cloudflareinsights` hosts from both files if Web Analytics is
 
 ## Testing
 
-Vitest runs in `workerd` with its own bindings (not `.dev.vars`) and its own `__BUILD_VERSION__`,
+Vitest runs in `workerd` with its own bindings (not `.dev.vars`) and its own `__BUILD_VERSION__` and `__BUILD_YEAR__`,
 and receives the `_headers` and `App.tsx` source as bindings. Outbound `fetch` returns 502; stub it
 when needed. The root tsconfig maps `@/*` so tests can import the DOM-free `lib/` modules; never import
 a module that touches the DOM from a test.

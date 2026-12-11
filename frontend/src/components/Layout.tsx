@@ -58,27 +58,26 @@ export function Layout() {
         Skip to Content
       </a>
       <ScrollRestoration />
-      <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-5 max-xs:px-3 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 sm:pb-[max(2.5rem,env(safe-area-inset-bottom))] lg:px-8">
+      <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-5 max-xs:px-3 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-7 sm:pb-[max(2rem,env(safe-area-inset-bottom))] lg:px-8">
         <header className="flex items-center justify-between gap-4">
           <Brand />
           <PrivacyBadge />
         </header>
 
-        <main id="main" tabIndex={-1} className="flex-1 pt-8 sm:pt-12">
+        <main id="main" tabIndex={-1} className="flex-1 pt-10 sm:pt-14 lg:pt-16">
           <Outlet />
         </main>
 
-        <footer className="mt-20 border-t border-slate-900/[0.07] pt-10 text-sm sm:mt-24 dark:border-white/10">
+        <footer className="border-t border-slate-900/10 pt-10 text-sm sm:pt-12 dark:border-white/10">
           <div className="max-w-md">
             <Brand />
-            <p className="mt-3 text-pretty text-slate-600 dark:text-slate-400">
+            <p className="mt-4 text-pretty text-slate-600 dark:text-slate-400">
               Crop shipping labels to print-ready sizes for free. Your labels are processed on your device and never uploaded.
             </p>
           </div>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-900/[0.07] pt-6 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
-            <p className="flex items-start gap-1.5">
-              <Icon name="lock" className="mt-px size-3.5" />
-              Free forever. No sign-up, no uploads, no watermark.
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-slate-900/[0.07] pt-6 text-xs text-slate-500 dark:border-white/10 dark:text-slate-400">
+            <p>
+              © {__BUILD_YEAR__} {SITE_NAME}
             </p>
             <VersionLink />
           </div>

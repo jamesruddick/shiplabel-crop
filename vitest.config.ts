@@ -10,6 +10,7 @@ const appRoutes = await readFile(path.resolve(import.meta.dirname, 'frontend/src
 export default defineConfig({
   define: {
     __BUILD_VERSION__: JSON.stringify({ commit: '', dirty: false }),
+    __BUILD_YEAR__: JSON.stringify(2026),
   },
   resolve: {
     alias: {

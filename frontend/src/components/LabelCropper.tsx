@@ -73,26 +73,31 @@ function SettingsBar({ settings, onChange }: { settings: Settings; onChange: (ch
 }
 
 function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: boolean; onFiles: (files: File[]) => void }) {
-  const id = useId();
+  const titleId = useId();
   const input = useRef<HTMLInputElement>(null);
   const actions = (
     <div className="flex flex-wrap items-center justify-center gap-2">
-      <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
+      <Button variant="secondary" size="sm">
         <Icon name="upload" />
         Choose Files
       </Button>
     </div>
   );
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: pointer shortcut; keyboard users reach the picker through Choose Files
+    // biome-ignore lint/a11y/useKeyWithClickEvents: pointer shortcut; keyboard users reach the picker through Choose Files
     <div
-      className={`rounded-xl border-2 border-dashed transition-colors ${
+      onClick={e => {
+        if (e.target !== input.current) input.current?.click();
+      }}
+      className={`cursor-pointer rounded-xl border-2 border-dashed transition-colors select-none ${
         dragging
           ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10'
           : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 dark:border-slate-700 dark:bg-white/[0.02] dark:hover:border-indigo-400'
       } ${compact ? 'flex flex-wrap items-center justify-between gap-3 px-4 py-3' : 'flex min-h-64 flex-col items-center justify-center gap-5 px-6 py-8 text-center max-xs:px-3 sm:min-h-72'}`}>
       <input
         ref={input}
-        id={id}
+        aria-labelledby={titleId}
         type="file"
         multiple
         accept={ACCEPT}
@@ -103,19 +108,19 @@ function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: 
           e.target.value = '';
         }}
       />
-      <label htmlFor={id} className={`flex cursor-pointer ${compact ? 'min-h-10 min-w-0 flex-1 flex-col justify-center' : 'flex-col items-center gap-3'}`}>
+      <div className={`flex ${compact ? 'min-h-10 min-w-40 flex-1 flex-col justify-center' : 'flex-col items-center gap-3'}`}>
         {!compact && (
           <span className="flex size-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
             <Icon name="upload" className="size-6" />
           </span>
         )}
-        <span className={`font-semibold text-slate-900 dark:text-slate-100 ${compact ? 'text-sm' : 'text-lg'}`}>
+        <span id={titleId} className={`font-semibold text-balance text-slate-900 dark:text-slate-100 ${compact ? 'text-sm' : 'text-lg'}`}>
           {compact ? 'Add More Labels' : 'Drop Label PDFs or Images Here'}
         </span>
         <span className="text-sm text-pretty text-slate-600 dark:text-slate-400">
           {compact ? 'Drop or choose more files.' : 'Choose files or drop them anywhere on the page.'}
         </span>
-      </label>
+      </div>
       {actions}
       {!compact && (
         <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
@@ -129,6 +134,8 @@ function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: 
 
 type Progress = { file: string; index: number; total: number };
 type Task = 'download' | 'print';
+
+const isLive = (lifetime: AbortController | null) => lifetime?.signal.aborted === false;
 
 function discard(page: LabelPage): void {
   forgetPreview(page.preview.url);
@@ -147,7 +154,7 @@ export function LabelCropper() {
   const settingsRef = useRef(settings);
   const stateRef = useRef(state);
   const queue = useRef(Promise.resolve());
-  const alive = useRef(true);
+  const lifetime = useRef<AbortController | null>(null);
 
   const dispatch = useCallback((action: ItemsAction) => {
     const before = stateRef.current;
@@ -183,9 +190,10 @@ export function LabelCropper() {
   }, [hasWork]);
 
   useEffect(() => {
-    alive.current = true;
+    const controller = new AbortController();
+    lifetime.current = controller;
     return () => {
-      alive.current = false;
+      controller.abort();
       for (const page of stateRef.current.pages) discard(page);
       releasePrintSheets();
     };
@@ -217,7 +225,7 @@ export function LabelCropper() {
           if (supported.length > files.length) issues.push(`Only the first ${LIMITS.files} files were added.`);
 
           for (const [index, file] of files.entries()) {
-            if (!alive.current) return;
+            if (!isLive(lifetime.current)) return;
             const budget = LIMITS.pages - stateRef.current.pages.length;
             if (budget <= 0) {
               issues.push(`The limit is ${LIMITS.pages} pages at a time. Download or clear these labels to add more.`);
@@ -225,12 +233,17 @@ export function LabelCropper() {
             }
             setProgress({ file: file.name, index, total: files.length });
             try {
-              const { read, total } = await readSource(file, budget, page => {
-                if (!alive.current) return releasePage(page);
-                const crops = cropsFor(page, settingsRef.current);
-                found += crops.length;
-                dispatch({ type: 'add', page, crops });
-              });
+              const { read, total } = await readSource(
+                file,
+                budget,
+                page => {
+                  if (!isLive(lifetime.current)) return releasePage(page);
+                  const crops = cropsFor(page, settingsRef.current);
+                  found += crops.length;
+                  dispatch({ type: 'add', page, crops });
+                },
+                lifetime.current?.signal,
+              );
               if (read < total)
                 issues.push(`Only the first ${read} of ${total} pages of ${file.name} were added. The limit is ${LIMITS.pages} pages at a time.`);
             } catch (err) {
@@ -241,7 +254,7 @@ export function LabelCropper() {
           console.error('Reading labels failed:', err);
           issues.push('Something went wrong while reading your files. Please try again.');
         }
-        if (!alive.current) return;
+        if (!isLive(lifetime.current)) return;
         setProgress(null);
         setProblems(issues);
         setStatus(found > 0 ? `Found ${plural(found, 'label')}. Check each crop, then download.` : 'No labels were added.');
@@ -360,7 +373,7 @@ export function LabelCropper() {
     <div className="@container">
       <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} />
 
-      <div className="mt-4">
+      <div className="mt-5">
         <SettingsBar settings={settings} onChange={changeSettings} />
       </div>
 
@@ -388,7 +401,7 @@ export function LabelCropper() {
       {count > 0 && (
         <>
           <h2 className="sr-only">Your Labels</h2>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {state.items.map((item, index) => {
               const page = pagesById.get(item.pageId);
               if (!page) return null;
@@ -409,8 +422,8 @@ export function LabelCropper() {
         </>
       )}
 
-      <div className="sticky bottom-0 z-10 mt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-2.5 pl-4 shadow-[0_-1px_2px_rgb(15_23_42/0.04),0_8px_24px_-6px_rgb(15_23_42/0.2)] ring-1 ring-slate-900/10 backdrop-blur max-sm:pl-2.5 dark:bg-slate-900/95 dark:ring-white/15">
+      <div className="mt-5 sm:sticky sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:z-10">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-2.5 pl-4 shadow-[0_1px_2px_rgb(15_23_42/0.05)] sm:shadow-[0_1px_2px_rgb(15_23_42/0.05),0_12px_28px_-12px_rgb(15_23_42/0.3)] ring-1 ring-slate-900/10 backdrop-blur max-sm:pl-2.5 dark:bg-slate-900/95 dark:ring-white/15">
           <p className="min-w-0 text-sm text-slate-700 max-sm:w-full max-sm:px-1.5 sm:flex-1 dark:text-slate-300">
             <span className="font-semibold text-slate-900 dark:text-white">{count > 0 ? plural(count, 'label') : 'No labels yet'}</span>
             <span className="text-slate-500 dark:text-slate-400">

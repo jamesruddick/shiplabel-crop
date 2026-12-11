@@ -24,6 +24,7 @@ export default defineConfig(() => {
     server: { port: DEV_PORT, strictPort: true },
     define: {
       __BUILD_VERSION__: JSON.stringify(buildVersion()),
+      __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
     },
     resolve: {
       alias: {

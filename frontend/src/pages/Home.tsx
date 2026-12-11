@@ -21,7 +21,7 @@ const FEATURES = [
 
 function SectionTitle({ children, id }: { children: string; id: string }) {
   return (
-    <h2 id={id} className="text-xl font-semibold tracking-tight text-balance text-slate-900 sm:text-2xl dark:text-white">
+    <h2 id={id} className="text-2xl font-semibold tracking-[-0.02em] text-balance text-slate-900 sm:text-3xl dark:text-white">
       {children}
     </h2>
   );
@@ -34,12 +34,12 @@ export function Home() {
     <>
       <div className="max-w-3xl">
         <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{h1}</h1>
-        <p className="mt-3 text-base text-pretty text-slate-600 sm:text-lg dark:text-slate-400">
-          Turn letter-size label PDFs from USPS, UPS, FedEx, Amazon, eBay, Etsy and more into print-ready 4 × 6 thermal labels. Everything happens in your
+        <p className="mt-4 max-w-2xl text-base text-pretty text-slate-600 sm:mt-5 sm:text-lg sm:leading-relaxed dark:text-slate-400">
+          Turn letter‑size label PDFs from USPS, UPS, FedEx, Amazon, eBay, Etsy and more into print‑ready 4 × 6 thermal labels. Everything happens in your
           browser, so your labels stay private.
         </p>
-        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-slate-700 dark:text-slate-300">
-          {['Free, No Sign-Up', 'No Upload', 'No Watermark'].map(point => (
+        <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+          {['Free, No Sign-Up', 'No Upload', 'No Watermark', 'No Daily Limit'].map(point => (
             <li key={point} className="flex items-center gap-1.5">
               <Icon name="check" className="size-4 text-emerald-600 dark:text-emerald-400" />
               {point}
@@ -48,38 +48,40 @@ export function Home() {
         </ul>
       </div>
 
-      <Card className="mt-6 sm:mt-8">
+      <Card className="mt-8 sm:mt-10">
         <LabelCropper />
       </Card>
 
-      <section aria-labelledby="how" className="mt-14 sm:mt-16">
+      <section aria-labelledby="how" className="mt-16 sm:mt-20">
         <SectionTitle id="how">How It Works</SectionTitle>
-        <ol className="mt-5 grid gap-6 sm:grid-cols-3">
+        <ol className="mt-6 grid gap-8 sm:mt-8 sm:grid-cols-3 sm:gap-6 lg:gap-10">
           {STEPS.map((step, i) => (
-            <li key={step.title}>
-              <span className="flex size-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">{i + 1}</span>
-              <h3 className="mt-3 font-semibold text-slate-900 dark:text-white">{step.title}</h3>
-              <p className="mt-1 text-sm text-pretty text-slate-600 dark:text-slate-400">{step.body}</p>
+            <li key={step.title} className="flex gap-4">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">{i + 1}</span>
+              <div className="min-w-0">
+                <h3 className="font-semibold leading-8 text-slate-900 dark:text-white">{step.title}</h3>
+                <p className="mt-1 text-sm/6 text-pretty text-slate-600 dark:text-slate-400">{step.body}</p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
-      <section aria-labelledby="why" className="mt-14 sm:mt-16">
+      <section aria-labelledby="why" className="mt-16 sm:mt-20">
         <SectionTitle id="why">Why Use ShipLabel Crop</SectionTitle>
-        <ul className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid gap-x-10 gap-y-8 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(f => (
             <li key={f.title}>
               <h3 className="font-semibold text-slate-900 dark:text-white">{f.title}</h3>
-              <p className="mt-1 text-sm text-pretty text-slate-600 dark:text-slate-400">{f.body}</p>
+              <p className="mt-1.5 text-sm/6 text-pretty text-slate-600 dark:text-slate-400">{f.body}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="faq" className="mt-14 sm:mt-16">
+      <section aria-labelledby="faq" className="mt-20 sm:mt-28">
         <SectionTitle id="faq">Frequently Asked Questions</SectionTitle>
-        <div className="mt-4 divide-y divide-slate-900/10 border-y border-slate-900/10 dark:divide-white/10 dark:border-white/10">
+        <div className="mt-4 divide-y divide-slate-900/10 border-t border-slate-900/10 dark:divide-white/10 dark:border-white/10">
           {FAQ.map(item => (
             <details key={item.q} className="group py-1">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 py-2 font-medium text-slate-900 dark:text-white [&::-webkit-details-marker]:hidden">

@@ -37,7 +37,7 @@ function previewScale(size: Size): number {
 
 type ReadResult = { read: number; total: number };
 
-async function readPdf(file: File, budget: number, onPage: (page: LabelPage) => void): Promise<ReadResult> {
+async function readPdf(file: File, budget: number, onPage: (page: LabelPage) => void, signal?: AbortSignal): Promise<ReadResult> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let pdf: Awaited<ReturnType<typeof openPdf>>;
   try {
@@ -47,7 +47,8 @@ async function readPdf(file: File, budget: number, onPage: (page: LabelPage) => 
   }
   try {
     const count = Math.min(pdf.numPages, budget);
-    for (let n = 1; n <= count; n++) {
+    let read = 0;
+    for (let n = 1; n <= count && !signal?.aborted; n++) {
       const page = await pdf.getPage(n);
       const base = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: previewScale({ w: base.width, h: base.height }) });
@@ -68,8 +69,9 @@ async function readPdf(file: File, budget: number, onPage: (page: LabelPage) => 
         ...shot,
       });
       page.cleanup();
+      read = n;
     }
-    return { read: count, total: pdf.numPages };
+    return { read, total: pdf.numPages };
   } finally {
     await pdf.loadingTask.destroy();
   }
@@ -106,9 +108,9 @@ async function readImage(file: File, onPage: (page: LabelPage) => void): Promise
   return { read: 1, total: 1 };
 }
 
-export async function readSource(file: File, budget: number, onPage: (page: LabelPage) => void): Promise<ReadResult> {
+export async function readSource(file: File, budget: number, onPage: (page: LabelPage) => void, signal?: AbortSignal): Promise<ReadResult> {
   if (file.size > LIMITS.fileBytes) throw new SourceError(`${file.name} is larger than ${LIMITS.fileBytes / 1024 / 1024} MB.`);
-  return isPdf(file) ? readPdf(file, budget, onPage) : readImage(file, onPage);
+  return isPdf(file) ? readPdf(file, budget, onPage, signal) : readImage(file, onPage);
 }
 
 export function releasePage(page: LabelPage): void {
