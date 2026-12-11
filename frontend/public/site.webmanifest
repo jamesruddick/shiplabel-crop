@@ -1,7 +1,7 @@
 {
   "name": "ShipLabel Crop",
   "short_name": "Label Crop",
-  "description": "Free, private shipping label cropper. Turn label PDFs into print-ready 4×6 thermal labels in your browser.",
+  "description": "Free, private shipping label cropper. Turn label PDFs into print-ready labels in any common size, right in your browser.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

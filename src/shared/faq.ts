@@ -21,6 +21,6 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'How do I print it at the right size?',
-    a: 'Open the PDF and print at 100% or Actual Size with the paper set to your label size, such as 4 × 6 in. Turning off Fit to Page keeps barcodes at their true scale.',
+    a: 'Open the PDF and print at 100% or Actual Size with the paper set to your label size, such as 4 × 6 in or 100 × 150 mm. Turning off Fit to Page keeps barcodes at their true scale.',
   },
 ];

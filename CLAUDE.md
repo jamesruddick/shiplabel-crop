@@ -192,12 +192,13 @@ Order inside the tool card: the full drop zone (only with no labels), an `sr-onl
 region, errors, the label cards (1 column, 2 from `sm`, 3 from `xl`), the compact Add More Labels
 drop zone (once labels exist), settings (2 across from `@min-[21rem]`, 4 from `@min-[42.5rem]`,
 stacked below: the narrowest widths where the longest option fits on one line; re-measure them if
-option labels change), then a bar (sticky from `sm`, in flow on phones) with the count and Clear All
+option labels change), then a bar (in flow at every width, never sticky) with the count and Clear All
 (once labels exist) on one line, then Print and Download. The count adds the size and pages only from
 `@min-[38.75rem]`, so it never wraps (measured with "2 per Letter Page"). Download shows only
 "Download"; the format stays in its accessible name. Errors stay visible in the red list above the
 labels. The bar always renders; with no labels Print and Download are `disabled`. The compact drop
-zone mounts when the first labels arrive and takes focus (without scrolling) if focus fell to `body`.
+zone keeps its text and Choose Files on one row (the button goes icon-only below `@min-[19.75rem]`
+of the zone) and mounts when the first labels arrive and takes focus (without scrolling) if focus fell to `body`.
 Card actions are icon buttons with `title` and an accessible name,
 showing text only when the card is wide enough.
 

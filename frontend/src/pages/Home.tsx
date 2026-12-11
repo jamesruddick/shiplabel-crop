@@ -7,7 +7,7 @@ import { useRouteMeta } from '@/lib/use-route-head';
 const STEPS = [
   { title: 'Add Your Labels', body: 'Drop label PDFs or images. Multi-page PDFs and many files at once are fine.' },
   { title: 'Check the Crop', body: 'Each label is found automatically. Drag the box to adjust it, rotate it, or split a page into more labels.' },
-  { title: 'Download and Print', body: 'Get one print-ready PDF or PNG images. Print at 100% scale on 4 × 6 thermal labels or regular paper.' },
+  { title: 'Download and Print', body: 'Get one print-ready PDF or PNG images. Print at 100% scale on label stock or regular paper.' },
 ];
 
 const FEATURES = [
@@ -53,17 +53,19 @@ export function Home() {
 
       <section aria-labelledby="how" className="mt-16 sm:mt-20">
         <SectionTitle id="how">How It Works</SectionTitle>
-        <ol className="mt-6 grid gap-8 sm:mt-8 sm:grid-cols-3 sm:gap-6 lg:gap-10">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="flex gap-4">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">{i + 1}</span>
-              <div className="min-w-0">
-                <h3 className="font-semibold leading-8 text-slate-900 dark:text-white">{step.title}</h3>
-                <p className="mt-1 text-sm/6 text-pretty text-slate-600 dark:text-slate-400">{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <Card className="mt-6 sm:mt-8">
+          <ol className="grid gap-8 sm:grid-cols-3 sm:gap-6 lg:gap-10">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="flex gap-4">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">{i + 1}</span>
+                <div className="min-w-0">
+                  <h3 className="font-semibold leading-8 text-slate-900 dark:text-white">{step.title}</h3>
+                  <p className="mt-1 text-sm/6 text-pretty text-slate-600 dark:text-slate-400">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Card>
       </section>
 
       <section aria-labelledby="why" className="mt-16 sm:mt-20">

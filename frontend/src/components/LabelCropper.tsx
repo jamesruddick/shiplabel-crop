@@ -80,10 +80,10 @@ function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: 
     if (compact && document.activeElement === document.body) choose.current?.focus({ preventScroll: true });
   }, [compact]);
   const actions = (
-    <div className="flex flex-wrap items-center justify-center gap-2">
-      <Button ref={choose} variant="secondary" size="sm">
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-2">
+      <Button ref={choose} variant="secondary" size="sm" title={compact ? 'Choose Files' : undefined}>
         <Icon name="upload" />
-        Choose Files
+        <span className={compact ? '@max-[19.75rem]:sr-only' : undefined}>Choose Files</span>
       </Button>
     </div>
   );
@@ -98,7 +98,7 @@ function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: 
         dragging
           ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10'
           : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 dark:border-slate-700 dark:bg-white/[0.02] dark:hover:border-indigo-400'
-      } ${compact ? 'flex flex-wrap items-center justify-between gap-3 px-4 py-3' : 'flex min-h-64 flex-col items-center justify-center gap-5 px-6 py-8 text-center max-xs:px-3 sm:min-h-72'}`}>
+      } ${compact ? '@container flex items-center justify-between gap-3 px-4 py-3 max-xs:px-3' : 'flex min-h-64 flex-col items-center justify-center gap-5 px-6 py-8 text-center max-xs:px-3 sm:min-h-72'}`}>
       <input
         ref={input}
         aria-labelledby={titleId}
@@ -112,16 +112,16 @@ function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: 
           e.target.value = '';
         }}
       />
-      <div className={`flex ${compact ? 'min-h-10 min-w-40 flex-1 flex-col justify-center' : 'flex-col items-center gap-3'}`}>
+      <div className={`flex ${compact ? 'min-h-10 min-w-0 flex-1 flex-col justify-center' : 'flex-col items-center gap-3'}`}>
         {!compact && (
           <span className="flex size-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
             <Icon name="upload" className="size-6" />
           </span>
         )}
-        <span id={titleId} className={`font-semibold text-balance text-slate-900 dark:text-slate-100 ${compact ? 'text-sm' : 'text-lg'}`}>
+        <span id={titleId} className={`font-semibold text-slate-900 dark:text-slate-100 ${compact ? 'text-sm whitespace-nowrap' : 'text-lg text-balance'}`}>
           {compact ? 'Add More Labels' : 'Drop Label PDFs or Images Here'}
         </span>
-        <span className="text-sm text-pretty text-slate-600 dark:text-slate-400">
+        <span className={`text-sm text-slate-600 dark:text-slate-400 ${compact ? 'whitespace-nowrap' : 'text-pretty'}`}>
           {compact ? 'Drop or choose more files.' : 'Choose files or drop them anywhere on the page.'}
         </span>
       </div>
@@ -426,38 +426,36 @@ export function LabelCropper() {
 
       <SettingsBar settings={settings} onChange={changeSettings} />
 
-      <div className="mt-5 sm:sticky sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:z-10">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-2.5 pl-4 shadow-[0_1px_2px_rgb(15_23_42/0.05)] sm:shadow-[0_1px_2px_rgb(15_23_42/0.05),0_12px_28px_-12px_rgb(15_23_42/0.3)] ring-1 ring-slate-900/10 backdrop-blur max-sm:pl-2.5 dark:bg-slate-900/95 dark:ring-white/15">
-          <div className="flex min-w-0 items-center gap-3 max-sm:w-full sm:flex-1">
-            <p className="min-w-0 flex-1 text-sm text-slate-700 max-sm:px-1.5 dark:text-slate-300">
-              <span className="font-semibold text-slate-900 dark:text-white">{count > 0 ? plural(count, 'Label') : 'No Labels Yet'}</span>
-              <span className="text-slate-500 @max-[38.75rem]:hidden dark:text-slate-400">
-                {' · '}
-                {layout.slots.length > 1 ? `${plural(sheets, 'Page')}, ${layout.label}` : layout.label}
-              </span>
-            </p>
-            {count > 0 && (
-              <Button variant="ghost" onClick={clearAll} aria-disabled={busy || undefined}>
-                <Icon name="remove" />
-                Clear All
-              </Button>
-            )}
-          </div>
-          <Button variant="secondary" onClick={print} disabled={count === 0} aria-disabled={busy || undefined} className="max-sm:flex-1">
-            <Icon name="print" />
-            {task === 'print' ? 'Preparing…' : 'Print'}
-          </Button>
-          <Button onClick={download} disabled={count === 0} aria-disabled={busy || undefined} className="max-sm:flex-1">
-            <Icon name="download" />
-            {task === 'download' ? (
-              'Preparing…'
-            ) : (
-              <span>
-                Download<span className="sr-only"> {settings.format === 'pdf' ? 'PDF' : 'PNG'}</span>
-              </span>
-            )}
-          </Button>
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-slate-100 p-2.5 pl-4 shadow-[0_1px_2px_rgb(15_23_42/0.06),0_8px_20px_-10px_rgb(15_23_42/0.25)] ring-1 ring-slate-900/15 max-sm:pl-2.5 dark:bg-slate-800 dark:ring-white/20">
+        <div className="flex min-w-0 items-center gap-3 max-sm:w-full sm:flex-1">
+          <p className="min-w-0 flex-1 text-sm text-slate-700 max-sm:px-1.5 dark:text-slate-300">
+            <span className="font-semibold text-slate-900 dark:text-white">{count > 0 ? plural(count, 'Label') : 'No Labels Yet'}</span>
+            <span className="text-slate-600 @max-[38.75rem]:hidden dark:text-slate-400">
+              {' · '}
+              {layout.slots.length > 1 ? `${plural(sheets, 'Page')}, ${layout.label}` : layout.label}
+            </span>
+          </p>
+          {count > 0 && (
+            <Button variant="ghost" onClick={clearAll} aria-disabled={busy || undefined}>
+              <Icon name="remove" />
+              Clear All
+            </Button>
+          )}
         </div>
+        <Button variant="secondary" onClick={print} disabled={count === 0} aria-disabled={busy || undefined} className="max-sm:flex-1">
+          <Icon name="print" />
+          {task === 'print' ? 'Preparing…' : 'Print'}
+        </Button>
+        <Button onClick={download} disabled={count === 0} aria-disabled={busy || undefined} className="max-sm:flex-1">
+          <Icon name="download" />
+          {task === 'download' ? (
+            'Preparing…'
+          ) : (
+            <span>
+              Download<span className="sr-only"> {settings.format === 'pdf' ? 'PDF' : 'PNG'}</span>
+            </span>
+          )}
+        </Button>
       </div>
     </div>
   );

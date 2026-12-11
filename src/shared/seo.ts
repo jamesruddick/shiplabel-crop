@@ -4,7 +4,7 @@ export const SITE_NAME = 'ShipLabel Crop';
 export const SITE_ORIGIN = 'https://shiplabel-crop.jamesruddick.workers.dev';
 
 const DEFAULT_DESCRIPTION =
-  'Crop shipping labels to 4×6 for free. Turn USPS, UPS, FedEx, Amazon, eBay and Etsy label PDFs into print-ready thermal labels in your browser, with no upload or sign-up.';
+  'Crop shipping labels to 4×6, 4×4, 100×150 mm and more, free. Turn USPS, UPS, FedEx, Amazon, eBay and Etsy PDFs into print-ready labels in your browser, with no upload.';
 
 type RobotsPolicy = 'index' | 'noindex-follow' | 'noindex';
 
