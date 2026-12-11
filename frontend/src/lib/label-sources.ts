@@ -1,24 +1,12 @@
 import { canvasBlob, context2d, createCanvas, releaseCanvas } from '@/lib/canvas';
-import { type InkGrid, inkGrid, type Quarter, type Size } from '@/lib/label-geometry';
+import { inkGrid, type Quarter, type Size } from '@/lib/label-geometry';
+import type { LabelPage } from '@/lib/label-page';
 import { isPasswordError, openPdf } from '@/lib/pdfjs';
 
 export const LIMITS = { files: 50, pages: 200, fileBytes: 50 * 1024 * 1024 } as const;
 
 const PREVIEW_LONG_SIDE = 1200;
 const GRID_CELLS_LONG_SIDE = 240;
-
-export type LabelPage = {
-  id: string;
-  file: File;
-  fileName: string;
-  pageNumber: number;
-  kind: 'pdf' | 'image';
-  size: Size;
-  view: [number, number, number, number];
-  pageRotation: Quarter;
-  preview: { url: string; width: number; height: number };
-  grid: InkGrid;
-};
 
 export class SourceError extends Error {}
 

@@ -1,5 +1,5 @@
 import { autoRotation, type DetectMode, detectCrops, type LayoutId, layoutById, mmToPt, type Quarter, type Rect, turn } from '@/lib/label-geometry';
-import type { LabelPage } from '@/lib/label-sources';
+import type { LabelPage } from '@/lib/label-page';
 
 export type OutputFormat = 'pdf' | 'png';
 
@@ -36,6 +36,8 @@ export function itemRotation(item: CropItem, settings: Settings): Quarter {
   return turn(autoRotation(item.crop, slot), item.turns * 90);
 }
 
+export const MAX_ITEMS = 800;
+
 let nextId = 0;
 const newItem = (pageId: string, crop: Rect, edited = false): CropItem => ({ id: `c${nextId++}`, pageId, crop, detected: crop, turns: 0, edited });
 
@@ -66,7 +68,7 @@ export function itemsReducer(state: ItemsState, action: ItemsAction): ItemsState
     case 'duplicate': {
       const at = state.items.findIndex(item => item.id === action.id);
       const source = state.items[at];
-      if (!source) return state;
+      if (!source || state.items.length >= MAX_ITEMS) return state;
       const copy = { ...newItem(source.pageId, source.crop, true), detected: source.detected, turns: source.turns };
       return { ...state, items: [...state.items.slice(0, at + 1), copy, ...state.items.slice(at + 1)] };
     }

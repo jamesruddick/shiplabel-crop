@@ -5,7 +5,7 @@ import { ResultPreview } from '@/components/ResultPreview';
 import { Button } from '@/components/ui';
 import type { Quarter, Size } from '@/lib/label-geometry';
 import type { CropItem, ItemsAction } from '@/lib/label-items';
-import type { LabelPage } from '@/lib/label-sources';
+import type { LabelPage } from '@/lib/label-page';
 
 type Props = {
   item: CropItem;

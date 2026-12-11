@@ -1,7 +1,7 @@
 import type { PDFDocument as PdfLibDocument } from 'pdf-lib';
 import { canvasBlob, context2d, createCanvas, releaseCanvas } from '@/lib/canvas';
 import { type Layout, placeInSlot, type Quarter, type Rect, rotatedSize, turn, viewRectToPdf } from '@/lib/label-geometry';
-import type { LabelPage } from '@/lib/label-sources';
+import type { LabelPage } from '@/lib/label-page';
 import { loadPdfLib, openPdf } from '@/lib/pdfjs';
 import { zipStore } from '@/lib/zip';
 

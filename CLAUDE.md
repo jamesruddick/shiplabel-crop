@@ -76,12 +76,13 @@ frontend/src/
   main.tsx               Hydrates the server render (`data-ssr`), else renders from scratch
   entry-server.tsx       renderApp(request): the route tree rendered to HTML in the Worker
   components/ui/         Primitives, re-exported from index.ts
-  components/            Layout, ErrorBoundary, Logo, Icon, LabelCropper (the tool), LabelCard,
+  components/            Layout, ErrorBoundary, Logo, Icon, CarrierGuides, LabelCropper (the tool), LabelCard,
                          CropEditor (SVG crop box), ResultPreview (canvas of the printed label)
   pages/                 One named export per route; ToolPage backs Home and CarrierPage
   lib/                   label-geometry.ts (pure: detection, coordinates, layouts, placement),
-                         label-items.ts (pure reducer + settings), label-sources.ts (read files),
-                         label-output.ts (build PDF/PNG), print.ts, pdfjs.ts (lazy loaders), zip.ts, canvas.ts
+                         label-items.ts (pure reducer + settings), label-page.ts (LabelPage type),
+                         label-sources.ts (read files),
+                         label-output.ts (build PDF/PNG), print.ts, clipboard.ts, pdfjs.ts (lazy loaders), zip.ts, canvas.ts
 tests/                   Vitest (*.test.ts); helpers.ts
 e2e/                     Playwright (*.e2e.ts); fixtures.ts blocks off-localhost requests
 ```
@@ -120,7 +121,8 @@ makes no API calls today; if it needs one, add an `hc<AppType>` client rather th
    ≤2400px raster. Rotation is clockwise relative to the displayed page: `autoRotation` matches the
    slot's orientation, user turns add to it. PNG export renders that PDF at 300 DPI.
 
-`label-geometry.ts` and `zip.ts` stay DOM-free so Vitest can cover them.
+`label-geometry.ts`, `label-items.ts`, `label-page.ts` and `zip.ts` stay DOM-free so Vitest can cover
+them; keep DOM types out of anything they import.
 
 ### Documents and routing
 
@@ -168,7 +170,9 @@ onto a `base` constant. Reuse them instead of copying class strings.
 - `Button` / `ButtonLink`: `variant` and `size`; size with `size`, never padding classes. Defaults to
   `type="button"`. While an action is in flight use `aria-disabled` and ignore the click, not
   `disabled`, which drops keyboard focus.
-- `Input` / `Select`: 16px text on touch devices (`sm:pointer-fine:text-sm`) so iOS doesn't zoom on focus.
+- `Select`: a themed select-only combobox (`role="combobox"` + `listbox`, `aria-activedescendant`)
+  labelled by `labelId`. It owns the keyboard contract (arrows, Home/End, PageUp/Down, Enter/Space,
+  Escape, Tab, type-ahead) and flips its popup up or right when it would leave the viewport.
 - `Skeleton`, `SkeletonText`.
 
 Loading states render the final markup with `SkeletonText` around sample text of similar length, so
@@ -178,12 +182,15 @@ scrollbar gutter for the same reason.
 The cropper renders only static markup on the server (settings and the drop zone); everything that
 depends on files appears after user action, so nothing shifts on load. Positions inside the crop
 editor are SVG attributes (`viewBox` in page units), never inline styles, because of the CSP. The
-whole window accepts dropped files and the document accepts pasted images while the cropper is mounted.
+whole window accepts dropped files and the document accepts pasted files while the cropper is mounted.
+The Paste button reads `navigator.clipboard.read()` (`lib/clipboard.ts`); it needs a user gesture on iOS,
+and any failure points to Ctrl+V or ⌘V.
 The crop box is keyboard operable: arrows move it, Shift+arrows resize, Alt for fine steps.
 
-Order inside the tool card: drop zone (compact once labels exist), settings, a status line (live
+Order inside the tool card: drop zone (compact once labels exist), settings (2×2, 4 across from
+`@3xl`), a status line (live
 region) with Clear All, the label cards (1 column, 2 from `sm`, 3 from `xl`), then a sticky bar with
-the count, Print and Download. Card actions are icon buttons with `title` and an accessible name,
+the count, Print and Download. The bar always renders; with no labels both buttons are `disabled`. Card actions are icon buttons with `title` and an accessible name,
 showing text only when the card is wide enough.
 
 Print builds the same PDF as Download. Where the pointer is fine and the browser is not Safari it
@@ -191,8 +198,13 @@ loads the PDF into one hidden iframe (`lib/print.ts`) and calls `print()`; elsew
 synchronously in the click handler (so it is not blocked) navigates to the PDF. If the frame never
 loads (8 s) or printing throws, or the tab was blocked, the PDF downloads instead with a message.
 
-The header shows a privacy badge (shortened below 400px); the footer links every carrier page and
-the running commit.
+Leaving the page with labels loaded asks first: route changes go through `useBlocker` (a confirm
+dialog) and closing or reloading the tab triggers `beforeunload`. Labels live only in memory.
+
+The header shows a privacy badge (shortened below 400px). Carriers are listed once, by `CarrierGuides`
+on every tool page: a card per carrier (name and `summary` from `carriers.ts`) plus Any Other Carrier
+for the general cropper, with the current page marked `aria-current`. The footer has only the brand
+block and a bottom row with the promise and the running commit.
 
 ### Errors
 

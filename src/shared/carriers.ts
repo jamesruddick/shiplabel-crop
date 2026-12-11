@@ -1,6 +1,7 @@
 export type Carrier = {
   slug: string;
   name: string;
+  summary: string;
   intro: string;
   tips: string[];
 };
@@ -8,6 +9,7 @@ export type Carrier = {
 export const CARRIERS: Carrier[] = [
   {
     slug: 'usps',
+    summary: 'Click-N-Ship and online postage labels',
     name: 'USPS',
     intro:
       'USPS Click-N-Ship and most online postage tools print the label on one half of a letter-size page, with a receipt or instructions on the other half. Drop the PDF here to keep just the label, sized for 4 × 6 thermal stock.',
@@ -19,6 +21,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'ups',
+    summary: 'UPS.com shipping and return labels',
     name: 'UPS',
     intro:
       'UPS labels created online usually arrive as a letter-size page with the label on top and folding instructions below. Crop to the label and print it on 4 × 6 thermal labels or two to a page.',
@@ -30,6 +33,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'fedex',
+    summary: 'Ship Manager and return labels',
     name: 'FedEx',
     intro:
       'FedEx Ship Manager and FedEx returns produce a letter-size page with the label and a fold line. Crop the label away from the instructions and print it straight to a 4 × 6 thermal printer.',
@@ -41,6 +45,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'dhl',
+    summary: 'Express and eCommerce, A4 or letter',
     name: 'DHL',
     intro:
       'DHL Express and DHL eCommerce labels often come on an A4 or letter page alongside waybill copies. Pull out the label and fit it to 4 × 6 in or 100 × 150 mm thermal stock.',
@@ -52,6 +57,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'amazon',
+    summary: 'Buy Shipping, returns and FBA labels',
     name: 'Amazon',
     intro:
       'Amazon Buy Shipping, return and FBA shipment labels are often letter-size PDFs. Crop each label to 4 × 6 or 4 × 4 for a thermal printer, with every page of a multi-label PDF handled in one go.',
@@ -63,6 +69,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'ebay',
+    summary: 'Labels bought through eBay',
     name: 'eBay',
     intro:
       'eBay labels download as letter-size PDFs with the label on one half. Crop them to 4 × 6, or put two on a letter page to use half-sheet adhesive labels.',
@@ -74,6 +81,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'etsy',
+    summary: 'Labels bought through Etsy',
     name: 'Etsy',
     intro:
       'Etsy shipping labels can be downloaded as letter-size PDFs that hold the label and order details. Crop the label to 4 × 6 for a thermal printer in a few seconds.',
@@ -85,6 +93,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'shopify',
+    summary: 'Shopify Shipping labels',
     name: 'Shopify',
     intro:
       'Shopify Shipping labels print as letter-size or 4 × 6 PDFs depending on your settings. Crop letter-size labels down to 4 × 6, or tidy the margins of labels that are already the right size.',
@@ -96,6 +105,7 @@ export const CARRIERS: Carrier[] = [
   },
   {
     slug: 'pirate-ship',
+    summary: 'USPS and UPS labels, one or two per page',
     name: 'Pirate Ship',
     intro:
       'Pirate Ship offers several label formats, including letter-size pages with one or two labels. Crop each label to 4 × 6 for a thermal printer, or regroup labels two to a page.',

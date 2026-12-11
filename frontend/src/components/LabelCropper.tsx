@@ -1,25 +1,28 @@
-import { type ChangeEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useBlocker } from 'react-router';
 import { Icon } from '@/components/Icon';
 import { LabelCard } from '@/components/LabelCard';
 import { forgetPreview } from '@/components/ResultPreview';
-import { Button, Select } from '@/components/ui';
+import { Button, Select, type SelectOption } from '@/components/ui';
+import { ClipboardUnavailable, pastedFiles, readClipboardFiles } from '@/lib/clipboard';
 import { type DetectMode, LAYOUTS, type LayoutId, layoutById } from '@/lib/label-geometry';
 import { cropsFor, DEFAULT_SETTINGS, EMPTY_ITEMS, type ItemsAction, itemRotation, itemsReducer, type OutputFormat, type Settings } from '@/lib/label-items';
 import { buildPdf, pdfToPngs, pngBundle, saveFile } from '@/lib/label-output';
-import { isSupported, type LabelPage, LIMITS, readSource, releasePage, SourceError } from '@/lib/label-sources';
+import type { LabelPage } from '@/lib/label-page';
+import { isSupported, LIMITS, readSource, releasePage, SourceError } from '@/lib/label-sources';
 import { openPrintTab, printPdf, printsInPage, releasePrintFrame } from '@/lib/print';
 
 const ACCEPT = '.pdf,application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp';
 
-const DETECT_OPTIONS: { value: DetectMode; label: string }[] = [
+const DETECT_OPTIONS: SelectOption<DetectMode>[] = [
   { value: 'label', label: 'Find Labels' },
   { value: 'trim', label: 'Trim White Space' },
   { value: 'page', label: 'Keep Whole Page' },
 ];
 
-const MARGIN_OPTIONS = [0, 1, 2, 4, 6];
+const MARGIN_OPTIONS: SelectOption<number>[] = [0, 1, 2, 4, 6].map(m => ({ value: m, label: m === 0 ? 'None' : `${m} mm` }));
 
-const FORMAT_OPTIONS: { value: OutputFormat; label: string }[] = [
+const FORMAT_OPTIONS: SelectOption<OutputFormat>[] = [
   { value: 'pdf', label: 'PDF' },
   { value: 'png', label: 'PNG Images (300 DPI)' },
 ];
@@ -37,101 +40,95 @@ function hasFiles(e: DragEvent): boolean {
   return e.dataTransfer?.types.includes('Files') ?? false;
 }
 
-function Field({ label, children, id }: { label: string; children: ReactNode; id: string }) {
+function Field({ label, id, children }: { label: string; id: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
+    <div className="flex min-w-0 flex-col">
+      <span id={id} className="mb-1.5 block text-xs font-medium text-slate-700 dark:text-slate-300">
         {label}
-      </label>
-      {children}
+      </span>
+      <div className="flex flex-1 *:flex-1">{children}</div>
     </div>
   );
 }
+
+const LAYOUT_OPTIONS: SelectOption<LayoutId>[] = LAYOUTS.map(l => ({ value: l.id, label: l.label }));
 
 function SettingsBar({ settings, onChange }: { settings: Settings; onChange: (change: Partial<Settings>) => void }) {
   const id = useId();
-  const pick = (e: ChangeEvent<HTMLSelectElement>) => e.target.value;
   return (
-    <div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-4 max-xs:gap-x-2 @3xl:grid-cols-4">
       <Field label="Label Size" id={`${id}-size`}>
-        <Select id={`${id}-size`} value={settings.layout} onChange={e => onChange({ layout: pick(e) as LayoutId })}>
-          {LAYOUTS.map(l => (
-            <option key={l.id} value={l.id}>
-              {l.label}
-            </option>
-          ))}
-        </Select>
+        <Select labelId={`${id}-size`} value={settings.layout} options={LAYOUT_OPTIONS} onChange={layout => onChange({ layout })} />
       </Field>
       <Field label="Detection" id={`${id}-detect`}>
-        <Select id={`${id}-detect`} value={settings.detect} onChange={e => onChange({ detect: pick(e) as DetectMode })}>
-          {DETECT_OPTIONS.map(o => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <Select labelId={`${id}-detect`} value={settings.detect} options={DETECT_OPTIONS} onChange={detect => onChange({ detect })} />
       </Field>
       <Field label="Safety Margin" id={`${id}-margin`}>
-        <Select id={`${id}-margin`} value={settings.margin} onChange={e => onChange({ margin: Number(pick(e)) })}>
-          {MARGIN_OPTIONS.map(m => (
-            <option key={m} value={m}>
-              {m === 0 ? 'None' : `${m} mm`}
-            </option>
-          ))}
-        </Select>
+        <Select labelId={`${id}-margin`} value={settings.margin} options={MARGIN_OPTIONS} onChange={margin => onChange({ margin })} />
       </Field>
       <Field label="Download As" id={`${id}-format`}>
-        <Select id={`${id}-format`} value={settings.format} onChange={e => onChange({ format: pick(e) as OutputFormat })}>
-          {FORMAT_OPTIONS.map(o => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <Select labelId={`${id}-format`} value={settings.format} options={FORMAT_OPTIONS} onChange={format => onChange({ format })} />
       </Field>
     </div>
   );
 }
 
-function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: boolean; onFiles: (files: File[]) => void }) {
+function DropZone({ compact, dragging, onFiles, onPaste }: { compact: boolean; dragging: boolean; onFiles: (files: File[]) => void; onPaste: () => void }) {
   const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const actions = (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <Button variant="secondary" size="sm" onClick={() => input.current?.click()}>
+        <Icon name="upload" />
+        Choose Files
+      </Button>
+      <Button variant="secondary" size="sm" onClick={onPaste}>
+        <Icon name="paste" />
+        Paste
+      </Button>
+    </div>
+  );
   return (
-    <label
-      htmlFor={id}
-      className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed text-center transition-colors has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-indigo-500 ${
+    <div
+      className={`rounded-xl border-2 border-dashed transition-colors ${
         dragging
           ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10'
-          : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 hover:bg-indigo-50/50 dark:border-slate-700 dark:bg-white/[0.02] dark:hover:border-indigo-400 dark:hover:bg-indigo-500/5'
-      } ${compact ? 'min-h-20 gap-1 px-4 py-4' : 'min-h-64 gap-3 px-6 py-10 sm:min-h-72'}`}>
+          : 'border-slate-300 bg-slate-50/60 hover:border-indigo-400 dark:border-slate-700 dark:bg-white/[0.02] dark:hover:border-indigo-400'
+      } ${compact ? 'flex flex-wrap items-center justify-between gap-3 px-4 py-3' : 'flex min-h-64 flex-col items-center justify-center gap-5 px-6 py-8 text-center max-xs:px-3 sm:min-h-72'}`}>
       <input
+        ref={input}
         id={id}
         type="file"
         multiple
         accept={ACCEPT}
+        tabIndex={-1}
         className="sr-only"
         onChange={e => {
           onFiles([...(e.target.files ?? [])]);
           e.target.value = '';
         }}
       />
-      {!compact && (
-        <span className="flex size-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
-          <Icon name="upload" className="size-6" />
+      <label htmlFor={id} className={`flex cursor-pointer ${compact ? 'min-h-10 min-w-0 flex-1 flex-col justify-center' : 'flex-col items-center gap-3'}`}>
+        {!compact && (
+          <span className="flex size-12 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+            <Icon name="upload" className="size-6" />
+          </span>
+        )}
+        <span className={`font-semibold text-slate-900 dark:text-slate-100 ${compact ? 'text-sm' : 'text-lg'}`}>
+          {compact ? 'Add More Labels' : 'Drop Label PDFs or Images Here'}
         </span>
-      )}
-      <span className={`font-semibold text-slate-900 dark:text-slate-100 ${compact ? 'text-sm' : 'text-lg'}`}>
-        {compact ? 'Add More Labels' : 'Drop Label PDFs or Images Here'}
-      </span>
-      <span className="text-sm text-pretty text-slate-600 dark:text-slate-400">
-        {compact ? 'Drop, paste or click to choose files' : 'Or click to choose files. You can also paste a screenshot.'}
-      </span>
+        <span className="text-sm text-pretty text-slate-600 dark:text-slate-400">
+          {compact ? 'Drop, paste or choose more files.' : 'Choose files, drop them anywhere on the page, or paste a copied PDF or screenshot.'}
+        </span>
+      </label>
+      {actions}
       {!compact && (
         <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
           <Icon name="lock" className="size-3.5" />
-          PDF, PNG, JPG and WebP. Files never leave your device.
+          Files never leave your device.
         </span>
       )}
-    </label>
+    </div>
   );
 }
 
@@ -169,6 +166,27 @@ export function LabelCropper() {
   const slot = useMemo(() => ({ w: layout.slots[0]?.w ?? 288, h: layout.slots[0]?.h ?? 432 }), [layout]);
   const pagesById = useMemo(() => new Map(state.pages.map(p => [p.id, p])), [state.pages]);
 
+  const leavingLosesWork = useCallback(
+    ({ currentLocation, nextLocation }: { currentLocation: { pathname: string }; nextLocation: { pathname: string } }) =>
+      stateRef.current.items.length > 0 && currentLocation.pathname !== nextLocation.pathname,
+    [],
+  );
+  const blocker = useBlocker(leavingLosesWork);
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    if (window.confirm('Leave this page? Your labels will be cleared.')) blocker.proceed();
+    else blocker.reset();
+  }, [blocker]);
+
+  const hasWork = state.items.length > 0;
+  useEffect(() => {
+    if (!hasWork) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [hasWork]);
+
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -193,39 +211,45 @@ export function LabelCropper() {
       if (incoming.length === 0) return;
       queue.current = queue.current.then(async () => {
         const issues: string[] = [];
-        const supported = incoming.filter(file => {
-          if (isSupported(file)) return true;
-          issues.push(`${file.name} is not a PDF or a supported image.`);
-          return false;
-        });
-        const files = supported.slice(0, LIMITS.files);
-        if (supported.length > files.length) issues.push(`Only the first ${LIMITS.files} files were added.`);
-
         let found = 0;
-        for (const [index, file] of files.entries()) {
-          if (!alive.current) return;
-          const budget = LIMITS.pages - stateRef.current.pages.length;
-          if (budget <= 0) {
-            issues.push(`The limit is ${LIMITS.pages} pages at a time. Download or clear these labels to add more.`);
-            break;
+        try {
+          const supported = incoming.filter(file => {
+            if (isSupported(file)) return true;
+            issues.push(`${file.name} is not a PDF or a supported image.`);
+            return false;
+          });
+          const files = supported.slice(0, LIMITS.files);
+          if (supported.length > files.length) issues.push(`Only the first ${LIMITS.files} files were added.`);
+
+          for (const [index, file] of files.entries()) {
+            if (!alive.current) return;
+            const budget = LIMITS.pages - stateRef.current.pages.length;
+            if (budget <= 0) {
+              issues.push(`The limit is ${LIMITS.pages} pages at a time. Download or clear these labels to add more.`);
+              break;
+            }
+            setProgress({ file: file.name, index, total: files.length });
+            try {
+              const { read, total } = await readSource(file, budget, page => {
+                if (!alive.current) return releasePage(page);
+                const crops = cropsFor(page, settingsRef.current);
+                found += crops.length;
+                dispatch({ type: 'add', page, crops });
+              });
+              if (read < total)
+                issues.push(`Only the first ${read} of ${total} pages of ${file.name} were added. The limit is ${LIMITS.pages} pages at a time.`);
+            } catch (err) {
+              issues.push(err instanceof SourceError ? err.message : `${file.name} could not be read.`);
+            }
           }
-          setProgress({ file: file.name, index, total: files.length });
-          try {
-            const { read, total } = await readSource(file, budget, page => {
-              if (!alive.current) return releasePage(page);
-              const crops = cropsFor(page, settingsRef.current);
-              found += crops.length;
-              dispatch({ type: 'add', page, crops });
-            });
-            if (read < total) issues.push(`Only the first ${read} of ${total} pages of ${file.name} were added. The limit is ${LIMITS.pages} pages at a time.`);
-          } catch (err) {
-            issues.push(err instanceof SourceError ? err.message : `${file.name} could not be read.`);
-          }
+        } catch (err) {
+          console.error('Reading labels failed:', err);
+          issues.push('Something went wrong while reading your files. Please try again.');
         }
         if (!alive.current) return;
         setProgress(null);
         setProblems(issues);
-        setStatus(found > 0 ? `Found ${plural(found, 'label')}. Check each crop, then download.` : files.length > 0 ? 'No labels were added.' : '');
+        setStatus(found > 0 ? `Found ${plural(found, 'label')}. Check each crop, then download.` : 'No labels were added.');
       });
     },
     [dispatch],
@@ -254,7 +278,7 @@ export function LabelCropper() {
       addFiles([...(e.dataTransfer?.files ?? [])]);
     };
     const onPaste = (e: ClipboardEvent) => {
-      const files = [...(e.clipboardData?.files ?? [])];
+      const files = pastedFiles(e.clipboardData);
       if (files.length === 0) return;
       e.preventDefault();
       addFiles(files);
@@ -280,6 +304,20 @@ export function LabelCropper() {
     },
     [dispatch],
   );
+
+  async function pasteFromClipboard() {
+    try {
+      const files = await readClipboardFiles();
+      if (files.length > 0) return addFiles(files);
+      setProblems(['There is no PDF or image on your clipboard. Copy a label, then try Paste again.']);
+    } catch (err) {
+      setProblems([
+        err instanceof ClipboardUnavailable
+          ? 'This browser cannot paste from a button. Press Ctrl+V or ⌘V instead.'
+          : 'Pasting was blocked. Allow clipboard access, or press Ctrl+V or ⌘V instead.',
+      ]);
+    }
+  }
 
   function clearAll() {
     if (task || progress) return;
@@ -359,7 +397,7 @@ export function LabelCropper() {
 
   return (
     <div className="@container">
-      <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} />
+      <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} onPaste={pasteFromClipboard} />
 
       <div className="mt-4">
         <SettingsBar settings={settings} onChange={changeSettings} />
@@ -407,34 +445,34 @@ export function LabelCropper() {
               );
             })}
           </ul>
-
-          <div className="sticky bottom-0 z-10 mt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-2.5 pl-4 shadow-[0_-1px_2px_rgb(15_23_42/0.04),0_8px_24px_-6px_rgb(15_23_42/0.2)] ring-1 ring-slate-900/10 backdrop-blur max-sm:pl-2.5 dark:bg-slate-900/95 dark:ring-white/15">
-              <p className="min-w-0 text-sm text-slate-700 max-sm:w-full max-sm:px-1.5 sm:flex-1 dark:text-slate-300">
-                <span className="font-semibold text-slate-900 dark:text-white">{plural(count, 'label')}</span>
-                <span className="text-slate-500 dark:text-slate-400">
-                  {' · '}
-                  {layout.slots.length > 1 ? `${plural(sheets, 'page')}, ${layout.label}` : layout.label}
-                </span>
-              </p>
-              <Button variant="secondary" onClick={print} aria-disabled={busy || undefined} className="max-sm:flex-1">
-                <Icon name="print" />
-                {task === 'print' ? 'Preparing…' : 'Print'}
-              </Button>
-              <Button onClick={download} aria-disabled={busy || undefined} className="max-sm:flex-1">
-                <Icon name="download" />
-                {task === 'download' ? (
-                  'Preparing…'
-                ) : (
-                  <span>
-                    Download<span className="max-[25rem]:sr-only"> {settings.format === 'pdf' ? 'PDF' : 'PNG'}</span>
-                  </span>
-                )}
-              </Button>
-            </div>
-          </div>
         </>
       )}
+
+      <div className="sticky bottom-0 z-10 mt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-2.5 pl-4 shadow-[0_-1px_2px_rgb(15_23_42/0.04),0_8px_24px_-6px_rgb(15_23_42/0.2)] ring-1 ring-slate-900/10 backdrop-blur max-sm:pl-2.5 dark:bg-slate-900/95 dark:ring-white/15">
+          <p className="min-w-0 text-sm text-slate-700 max-sm:w-full max-sm:px-1.5 sm:flex-1 dark:text-slate-300">
+            <span className="font-semibold text-slate-900 dark:text-white">{count > 0 ? plural(count, 'label') : 'No labels yet'}</span>
+            <span className="text-slate-500 dark:text-slate-400">
+              {' · '}
+              {layout.slots.length > 1 ? `${plural(sheets, 'page')}, ${layout.label}` : layout.label}
+            </span>
+          </p>
+          <Button variant="secondary" onClick={print} disabled={count === 0} aria-disabled={busy || undefined} className="max-sm:flex-1">
+            <Icon name="print" />
+            {task === 'print' ? 'Preparing…' : 'Print'}
+          </Button>
+          <Button onClick={download} disabled={count === 0} aria-disabled={busy || undefined} className="max-sm:flex-1">
+            <Icon name="download" />
+            {task === 'download' ? (
+              'Preparing…'
+            ) : (
+              <span>
+                Download<span className="max-[25rem]:sr-only"> {settings.format === 'pdf' ? 'PDF' : 'PNG'}</span>
+              </span>
+            )}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

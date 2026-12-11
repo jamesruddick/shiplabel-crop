@@ -1,3 +1,3 @@
 export { Button, ButtonLink } from './Button';
 export { Card } from './Card';
-export { Select } from './Select';
+export { Select, type SelectOption } from './Select';

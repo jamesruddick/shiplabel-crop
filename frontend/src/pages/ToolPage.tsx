@@ -1,6 +1,5 @@
-import { CARRIERS, type Carrier, FAQ } from '@shared/carriers';
-import { carrierPath } from '@shared/seo';
-import { Link } from 'react-router';
+import { type Carrier, FAQ } from '@shared/carriers';
+import { CarrierGuides } from '@/components/CarrierGuides';
 import { Icon } from '@/components/Icon';
 import { LabelCropper } from '@/components/LabelCropper';
 import { Card } from '@/components/ui';
@@ -95,18 +94,12 @@ export function ToolPage({ carrier }: { carrier?: Carrier }) {
 
       <section aria-labelledby="carriers" className="mt-14 sm:mt-16">
         <SectionTitle id="carriers">Works With Every Carrier</SectionTitle>
-        <ul className="mt-5 flex flex-wrap gap-2">
-          {CARRIERS.map(c => (
-            <li key={c.slug}>
-              <Link
-                to={carrierPath(c.slug)}
-                aria-current={c.slug === carrier?.slug ? 'page' : undefined}
-                className="inline-flex min-h-9 items-center rounded-full bg-white px-3.5 text-sm font-medium text-slate-700 ring-1 ring-slate-900/10 transition-colors hover:bg-slate-50 hover:text-slate-900 aria-[current=page]:bg-indigo-600 aria-[current=page]:text-white aria-[current=page]:ring-indigo-600 dark:bg-white/5 dark:text-slate-200 dark:ring-white/15 dark:hover:bg-white/10">
-                {c.name} Labels
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <p className="mt-2 max-w-2xl text-pretty text-slate-600 dark:text-slate-400">
+          The cropper handles every label below on any page. Each guide adds tips for that carrier’s format.
+        </p>
+        <div className="mt-5">
+          <CarrierGuides current={carrier?.slug} />
+        </div>
       </section>
 
       <section aria-labelledby="faq" className="mt-14 sm:mt-16">

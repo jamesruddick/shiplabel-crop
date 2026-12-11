@@ -2,7 +2,7 @@ import { memo, useEffect, useRef } from 'react';
 import { context2d, createCanvas, releaseCanvas } from '@/lib/canvas';
 import { placeInSlot, type Quarter, type Rect, rotatedSize, type Size } from '@/lib/label-geometry';
 import { drawCrop } from '@/lib/label-output';
-import type { LabelPage } from '@/lib/label-sources';
+import type { LabelPage } from '@/lib/label-page';
 
 const PREVIEW_LONG_SIDE = 480;
 

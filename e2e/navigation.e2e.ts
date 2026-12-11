@@ -12,7 +12,7 @@ test('the skip link is the first tab stop and lands on the main content', async 
 
 test('carrier links open their own cropper page', async ({ page }) => {
   await openSettled(page, '/');
-  await page.getByRole('link', { name: 'FedEx Labels' }).click();
+  await page.getByRole('link', { name: /^FedEx/ }).click();
   await expect(page).toHaveURL(/\/crop\/fedex$/);
   await expect(page.getByRole('heading', { level: 1, name: 'FedEx Label Cropper' })).toBeVisible();
   await expect(page).toHaveTitle(/FedEx/);

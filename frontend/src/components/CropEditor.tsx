@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef } from 'react';
 import { clampRect, type Rect } from '@/lib/label-geometry';
-import type { LabelPage } from '@/lib/label-sources';
+import type { LabelPage } from '@/lib/label-page';
 
 type Handle = 'move' | 'nw' | 'ne' | 'sw' | 'se' | 'draw';
 type Drag = { handle: Handle; start: { x: number; y: number }; from: Rect };
