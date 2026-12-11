@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test('finds every label in a multi-page PDF and previews each result', async ({ page }) => {
   await expect(page.getByRole('img', { name: /as it will print/ })).toHaveCount(3);
-  await expect(page.getByText('labels.pdf, page 2')).toHaveCount(2);
+  await expect(page.getByText('labels.pdf, Page 2')).toHaveCount(2);
 });
 
 test('downloads one vector PDF with a 4x6 page per label', async ({ page }) => {
@@ -39,8 +39,8 @@ test('prints each label on its own 4x6 page', async ({ page }) => {
 
 test('downloads PNG images as a zip', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Download As' }).click();
-  await page.getByRole('option', { name: 'PNG Images (300 DPI)' }).click();
-  await expect(page.getByRole('combobox', { name: 'Download As' })).toHaveText('PNG Images (300 DPI)');
+  await page.getByRole('option', { name: 'PNG (300 DPI)' }).click();
+  await expect(page.getByRole('combobox', { name: 'Download As' })).toHaveText('PNG (300 DPI)');
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PNG' }).click()]);
   expect(download.suggestedFilename()).toBe('labels-4x6.zip');
 });

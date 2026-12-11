@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('keeps Print and Download visible but disabled until labels exist', async ({ page }) => {
-  await expect(page.getByText('No labels yet')).toBeVisible();
+  await expect(page.getByText('No Labels Yet')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Print' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Download PDF' })).toBeDisabled();
 });

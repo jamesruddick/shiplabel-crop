@@ -188,10 +188,17 @@ opens the file picker (keyboard users use Choose Files). There is no paste: iOS 
 second confirmation on every clipboard read, so the feature was dropped.
 The crop box is keyboard operable: arrows move it, Shift+arrows resize, Alt for fine steps.
 
-Order inside the tool card: drop zone (compact once labels exist), settings (2×2, 4 across from
-`@3xl`), a status line (live
-region) with Clear All, the label cards (1 column, 2 from `sm`, 3 from `xl`), then a bar (sticky from `sm`, in flow on phones) with
-the count, Print and Download. The bar always renders; with no labels both buttons are `disabled`. Card actions are icon buttons with `title` and an accessible name,
+Order inside the tool card: the full drop zone (only with no labels), an `sr-only` status live
+region, errors, the label cards (1 column, 2 from `sm`, 3 from `xl`), the compact Add More Labels
+drop zone (once labels exist), settings (2 across from `@min-[21rem]`, 4 from `@min-[42.5rem]`,
+stacked below: the narrowest widths where the longest option fits on one line; re-measure them if
+option labels change), then a bar (sticky from `sm`, in flow on phones) with the count and Clear All
+(once labels exist) on one line, then Print and Download. The count adds the size and pages only from
+`@min-[38.75rem]`, so it never wraps (measured with "2 per Letter Page"). Download shows only
+"Download"; the format stays in its accessible name. Errors stay visible in the red list above the
+labels. The bar always renders; with no labels Print and Download are `disabled`. The compact drop
+zone mounts when the first labels arrive and takes focus (without scrolling) if focus fell to `body`.
+Card actions are icon buttons with `title` and an accessible name,
 showing text only when the card is wide enough.
 
 Print builds the same PDF as Download, renders each sheet to a 300 DPI PNG and prints the page

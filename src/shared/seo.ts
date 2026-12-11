@@ -56,7 +56,7 @@ function toolJsonLd(name: string, description: string, path: string): unknown[] 
 
 type StaticMeta = Omit<RouteMeta, 'status' | 'canonical'>;
 
-const HOME_H1 = 'Crop Shipping Labels to 4×6, Free and Private';
+const HOME_H1 = 'Crop Shipping Labels, Free and Private';
 
 const ROUTES: Record<string, StaticMeta> = {
   '/': {

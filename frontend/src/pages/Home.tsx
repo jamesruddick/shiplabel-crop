@@ -35,11 +35,10 @@ export function Home() {
       <div className="max-w-3xl">
         <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">{h1}</h1>
         <p className="mt-4 max-w-2xl text-base text-pretty text-slate-600 sm:mt-5 sm:text-lg sm:leading-relaxed dark:text-slate-400">
-          Turn letter‑size label PDFs from USPS, UPS, FedEx, Amazon, eBay, Etsy and more into print‑ready 4 × 6 thermal labels. Everything happens in your
-          browser, so your labels stay private.
+          Turn label PDFs from USPS, UPS, FedEx, Etsy and more into print‑ready labels, right in your browser. Your labels never leave your device.
         </p>
         <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-sm font-medium text-slate-700 dark:text-slate-300">
-          {['Free, No Sign-Up', 'No Upload', 'No Watermark', 'No Daily Limit'].map(point => (
+          {['Free, No Sign-Up', 'No Upload', 'No Watermark'].map(point => (
             <li key={point} className="flex items-center gap-1.5">
               <Icon name="check" className="size-4 text-emerald-600 dark:text-emerald-400" />
               {point}

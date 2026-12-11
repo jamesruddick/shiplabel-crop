@@ -23,7 +23,7 @@ const MARGIN_OPTIONS: SelectOption<number>[] = [0, 1, 2, 4, 6].map(m => ({ value
 
 const FORMAT_OPTIONS: SelectOption<OutputFormat>[] = [
   { value: 'pdf', label: 'PDF' },
-  { value: 'png', label: 'PNG Images (300 DPI)' },
+  { value: 'png', label: 'PNG (300 DPI)' },
 ];
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -55,7 +55,7 @@ const LAYOUT_OPTIONS: SelectOption<LayoutId>[] = LAYOUTS.map(l => ({ value: l.id
 function SettingsBar({ settings, onChange }: { settings: Settings; onChange: (change: Partial<Settings>) => void }) {
   const id = useId();
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-4 max-xs:gap-x-2 @3xl:grid-cols-4">
+    <div className="mt-5 grid gap-x-3 gap-y-4 @min-[21rem]:grid-cols-2 @min-[42.5rem]:grid-cols-4">
       <Field label="Label Size" id={`${id}-size`}>
         <Select labelId={`${id}-size`} value={settings.layout} options={LAYOUT_OPTIONS} onChange={layout => onChange({ layout })} />
       </Field>
@@ -75,9 +75,13 @@ function SettingsBar({ settings, onChange }: { settings: Settings; onChange: (ch
 function DropZone({ compact, dragging, onFiles }: { compact: boolean; dragging: boolean; onFiles: (files: File[]) => void }) {
   const titleId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const choose = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (compact && document.activeElement === document.body) choose.current?.focus({ preventScroll: true });
+  }, [compact]);
   const actions = (
     <div className="flex flex-wrap items-center justify-center gap-2">
-      <Button variant="secondary" size="sm">
+      <Button ref={choose} variant="secondary" size="sm">
         <Icon name="upload" />
         Choose Files
       </Button>
@@ -377,26 +381,15 @@ export function LabelCropper() {
 
   return (
     <div className="@container">
-      <DropZone compact={count > 0} dragging={dragging} onFiles={addFiles} />
+      {count === 0 && <DropZone compact={false} dragging={dragging} onFiles={addFiles} />}
 
-      <div className="mt-5">
-        <SettingsBar settings={settings} onChange={changeSettings} />
-      </div>
-
-      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${message || count > 0 ? 'mt-4 min-h-8' : ''}`}>
-        <p aria-live="polite" className="min-w-0 flex-1 text-sm text-pretty text-slate-700 dark:text-slate-300">
-          {message}
-        </p>
-        {count > 0 && (
-          <Button variant="ghost" size="sm" onClick={clearAll} aria-disabled={busy || undefined}>
-            <Icon name="remove" />
-            Clear All
-          </Button>
-        )}
-      </div>
+      <p aria-live="polite" className="sr-only">
+        {message}
+      </p>
       <div aria-live="assertive">
         {problems.length > 0 && (
-          <ul className="mt-2 space-y-1 rounded-lg bg-red-500/5 px-3 py-2 text-sm text-red-800 ring-1 ring-red-500/25 dark:text-red-300">
+          <ul
+            className={`space-y-1 rounded-lg bg-red-500/5 px-3 py-2 text-sm text-red-800 ring-1 ring-red-500/25 dark:text-red-300 ${count === 0 ? 'mt-4' : ''}`}>
             {problems.map(p => (
               <li key={p}>{p}</li>
             ))}
@@ -407,7 +400,7 @@ export function LabelCropper() {
       {count > 0 && (
         <>
           <h2 className="sr-only">Your Labels</h2>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+          <ul className={`grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3 ${problems.length > 0 ? 'mt-4' : ''}`}>
             {state.items.map((item, index) => {
               const page = pagesById.get(item.pageId);
               if (!page) return null;
@@ -425,18 +418,31 @@ export function LabelCropper() {
               );
             })}
           </ul>
+          <div className="mt-4">
+            <DropZone compact dragging={dragging} onFiles={addFiles} />
+          </div>
         </>
       )}
 
+      <SettingsBar settings={settings} onChange={changeSettings} />
+
       <div className="mt-5 sm:sticky sm:bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:z-10">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-white/95 p-2.5 pl-4 shadow-[0_1px_2px_rgb(15_23_42/0.05)] sm:shadow-[0_1px_2px_rgb(15_23_42/0.05),0_12px_28px_-12px_rgb(15_23_42/0.3)] ring-1 ring-slate-900/10 backdrop-blur max-sm:pl-2.5 dark:bg-slate-900/95 dark:ring-white/15">
-          <p className="min-w-0 text-sm text-slate-700 max-sm:w-full max-sm:px-1.5 sm:flex-1 dark:text-slate-300">
-            <span className="font-semibold text-slate-900 dark:text-white">{count > 0 ? plural(count, 'label') : 'No labels yet'}</span>
-            <span className="text-slate-500 dark:text-slate-400">
-              {' · '}
-              {layout.slots.length > 1 ? `${plural(sheets, 'page')}, ${layout.label}` : layout.label}
-            </span>
-          </p>
+          <div className="flex min-w-0 items-center gap-3 max-sm:w-full sm:flex-1">
+            <p className="min-w-0 flex-1 text-sm text-slate-700 max-sm:px-1.5 dark:text-slate-300">
+              <span className="font-semibold text-slate-900 dark:text-white">{count > 0 ? plural(count, 'Label') : 'No Labels Yet'}</span>
+              <span className="text-slate-500 @max-[38.75rem]:hidden dark:text-slate-400">
+                {' · '}
+                {layout.slots.length > 1 ? `${plural(sheets, 'Page')}, ${layout.label}` : layout.label}
+              </span>
+            </p>
+            {count > 0 && (
+              <Button variant="ghost" onClick={clearAll} aria-disabled={busy || undefined}>
+                <Icon name="remove" />
+                Clear All
+              </Button>
+            )}
+          </div>
           <Button variant="secondary" onClick={print} disabled={count === 0} aria-disabled={busy || undefined} className="max-sm:flex-1">
             <Icon name="print" />
             {task === 'print' ? 'Preparing…' : 'Print'}
@@ -447,7 +453,7 @@ export function LabelCropper() {
               'Preparing…'
             ) : (
               <span>
-                Download<span className="max-[25rem]:sr-only"> {settings.format === 'pdf' ? 'PDF' : 'PNG'}</span>
+                Download<span className="sr-only"> {settings.format === 'pdf' ? 'PDF' : 'PNG'}</span>
               </span>
             )}
           </Button>
