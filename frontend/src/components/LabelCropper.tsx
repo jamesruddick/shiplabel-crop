@@ -9,7 +9,7 @@ import { cropsFor, DEFAULT_SETTINGS, EMPTY_ITEMS, type ItemsAction, itemRotation
 import { buildPdf, pdfToPngs, pngBundle, saveFile } from '@/lib/label-output';
 import type { LabelPage } from '@/lib/label-page';
 import { isSupported, LIMITS, readSource, releasePage, SourceError } from '@/lib/label-sources';
-import { printSheets, releasePrintSheets } from '@/lib/print';
+import { isIOS, printSheets, releasePrintSheets, sharePdf } from '@/lib/print';
 
 const ACCEPT = '.pdf,application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp';
 
@@ -356,6 +356,12 @@ export function LabelCropper() {
       const pdf = await buildCurrentPdf();
       const tip = `Print at 100% scale on ${layout.label} paper.`;
       try {
+        if (isIOS()) {
+          setStatus(`Choose Print in the share sheet. ${tip}`);
+          const shared = await sharePdf(pdf, `${name}.pdf`);
+          if (shared === 'cancelled') setStatus('');
+          if (shared !== 'unsupported') return;
+        }
         await printSheets(await pdfToPngs(pdf), settings.layout);
         setStatus(`Print dialog opened. ${tip}`);
       } catch {

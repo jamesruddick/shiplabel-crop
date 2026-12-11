@@ -198,10 +198,11 @@ Print builds the same PDF as Download, renders each sheet to a 300 DPI PNG and p
 itself: `lib/print.ts` appends a hidden `.print-sheets` container and `index.css` shows only it under
 `@media print`, with a named `@page` per layout so the dialog gets the exact paper size. Never print a
 PDF in a frame: Chrome sizes it at 96/72 (4×6 shows as 5.33×8). Keep those `@page` rules in step with
-`LAYOUTS`. iOS (and any engine without named pages) ignores those sizes and prints on its own paper,
-so `print.ts` sets `data-fit` there and each sheet scales to fit one page instead; the unnamed
-`@page { margin: 0 }` drops its default margins and the URL/date header and footer. If printing
-throws, the PDF downloads instead with a message.
+`LAYOUTS`. On iOS, Print shares the PDF instead (`sharePdf`, then Print in the share sheet): iOS
+ignores `@page` size and margins and always adds the URL, date and page number to a printed web page.
+If iOS cannot share files, and in any engine without named pages, `print.ts` sets `data-fit` and each
+sheet scales to fit one page. If printing or sharing throws (iOS refuses `share` once the tap is too
+old), the PDF downloads instead with a message.
 
 Leaving the page with labels loaded asks first: route changes go through `useBlocker` (a confirm
 dialog) and closing or reloading the tab triggers `beforeunload`. Labels live only in memory.
