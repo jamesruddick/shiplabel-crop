@@ -20,15 +20,6 @@ describe('route metadata', () => {
     }
   });
 
-  it('gives every carrier page its own indexable metadata and 404s an unknown carrier', () => {
-    const usps = resolveRouteMeta('/crop/usps');
-    expect(usps.status).toBe(200);
-    expect(usps.canonical).toBe('/crop/usps');
-    expect(usps.h1).toBe('USPS Label Cropper');
-    expect(resolveRouteMeta('/crop/not-a-carrier').status).toBe(404);
-    expect(resolveRouteMeta('/crop').status).toBe(404);
-  });
-
   it('always offers the entry points as crawl links, so no page is a dead end', () => {
     expect(crawlLinksFor('/no-such-page')).toEqual(expect.arrayContaining(ENTRY_POINTS));
   });
@@ -60,11 +51,6 @@ describe('server-rendered documents', () => {
     expect(html).toContain(`>${resolveRouteMeta('/').h1}</h1>`);
     expect(html).toContain('Drop Label PDFs or Images Here');
     expect(html).toContain('href="/"');
-  });
-
-  it('server-renders a carrier page with its heading and returns 404 for an unknown carrier', async () => {
-    expect((await doc('/crop/fedex')).html).toContain('>FedEx Label Cropper</h1>');
-    expect((await doc('/crop/not-a-carrier')).res.status).toBe(404);
   });
 
   it('server-renders the not-found page with its own heading', async () => {

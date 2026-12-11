@@ -9,10 +9,8 @@ function routePatterns(source: string): string[] {
   return patterns;
 }
 
-const SAMPLES: Record<string, string> = { carrier: 'usps' };
-
 function fillParams(pattern: string): string {
-  const path = pattern.replace(/:(\w+)/g, (_, name: string) => SAMPLES[name] ?? '1');
+  const path = pattern.replace(/:\w+/g, '1');
   return path.startsWith('/') ? path : `/${path}`;
 }
 

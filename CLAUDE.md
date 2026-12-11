@@ -68,7 +68,7 @@ src/routes/health.ts     GET /api/health (uptime checks); the only API route
 src/routes/shell.ts      Catch-all: JSON 404 for /api, files to ASSETS, documents via renderDocument
 src/document.ts          Streams each route's <head> and server-rendered app into the shell
 src/ssr.d.ts             Types `@ssr` for the Worker tsconfig, which has no DOM or JSX
-src/shared/              DOM-free, Workers-free code imported by both sides (seo.ts, carriers.ts)
+src/shared/              DOM-free, Workers-free code imported by both sides (seo.ts, faq.ts)
 src/http/                response.ts (error envelope), html.ts
 src/middleware/          headers.ts (CSP, nonce, HSTS, cache), request-policy.ts (guards)
 frontend/src/
@@ -76,9 +76,9 @@ frontend/src/
   main.tsx               Hydrates the server render (`data-ssr`), else renders from scratch
   entry-server.tsx       renderApp(request): the route tree rendered to HTML in the Worker
   components/ui/         Primitives, re-exported from index.ts
-  components/            Layout, ErrorBoundary, Logo, Icon, CarrierGuides, LabelCropper (the tool), LabelCard,
+  components/            Layout, ErrorBoundary, Logo, Icon, LabelCropper (the tool), LabelCard,
                          CropEditor (SVG crop box), ResultPreview (canvas of the printed label)
-  pages/                 One named export per route; ToolPage backs Home and CarrierPage
+  pages/                 One named export per route
   lib/                   label-geometry.ts (pure: detection, coordinates, layouts, placement),
                          label-items.ts (pure reducer + settings), label-page.ts (LabelPage type),
                          label-sources.ts (read files),
@@ -130,9 +130,9 @@ them; keep DOM types out of anything they import.
 `frontend/public/` are excluded. **A new file in `frontend/public/` needs a `!/` exclusion**, or each
 request costs an invocation.
 
-Carrier pages are `/crop/:carrier`, resolved from `CARRIERS` in `src/shared/carriers.ts`; an unknown
-slug resolves to a 404 on the server and renders `NotFound` on the client. Carrier copy and the FAQ
-(also emitted as FAQPage JSON-LD) live in that file; keep claims accurate and general.
+The site has one tool page, `/`; carrier-specific pages were dropped because the cropper treats every
+carrier the same. The FAQ (also emitted as FAQPage JSON-LD) lives in `src/shared/faq.ts`; keep claims
+accurate and general.
 
 `renderDocument` streams title, description, OG/Twitter tags, robots, canonical and JSON-LD from
 `resolveRouteMeta(pathname)`, and puts `renderApp(request)` into `#root` with `data-ssr`, which the
@@ -201,9 +201,7 @@ PDF in a frame: Chrome sizes it at 96/72 (4×6 shows as 5.33×8). Keep those `@p
 Leaving the page with labels loaded asks first: route changes go through `useBlocker` (a confirm
 dialog) and closing or reloading the tab triggers `beforeunload`. Labels live only in memory.
 
-The header shows a privacy badge (shortened below 400px). Carriers are listed once, by `CarrierGuides`
-on every tool page: a card per carrier (name and `summary` from `carriers.ts`) plus Any Other Carrier
-for the general cropper, with the current page marked `aria-current`. The footer has only the brand
+The header shows a privacy badge (shortened below 400px). The footer has only the brand
 block and a bottom row with the promise and the running commit.
 
 ### Errors

@@ -69,17 +69,3 @@ test('passes WCAG 2.2 AA checks with labels loaded', async ({ page }) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });
-
-test('asks before leaving the page with labels loaded', async ({ page }) => {
-  const [first] = await Promise.all([page.waitForEvent('dialog'), page.getByRole('link', { name: /^FedEx/ }).click()]);
-  await first.dismiss();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('img', { name: /as it will print/ })).toHaveCount(3);
-
-  page.once('dialog', dialog => {
-    expect(dialog.message()).toBe('Leave this page? Your labels will be cleared.');
-    return dialog.accept();
-  });
-  await page.getByRole('link', { name: /^FedEx/ }).click();
-  await expect(page).toHaveURL(/\/crop\/fedex$/);
-});

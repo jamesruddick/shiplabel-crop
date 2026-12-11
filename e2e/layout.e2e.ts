@@ -1,6 +1,6 @@
 import { expect, openSettled, test } from './fixtures';
 
-const PAGES = ['/', '/crop/usps', '/no-such-page'];
+const PAGES = ['/', '/no-such-page'];
 
 for (const width of [320, 768, 1440]) {
   test(`no page scrolls sideways at ${width}px`, async ({ page }) => {

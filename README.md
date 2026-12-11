@@ -15,8 +15,6 @@ the browser: labels are never uploaded, and there is no account, watermark or li
 - **Layouts.** 4 × 6 in, 4 × 4 in, 100 × 150 mm, 100 × 100 mm, or two labels per letter or A4 page.
 - **Batches.** Up to 50 files and 200 pages at once, from multi-page PDFs or images.
 - **Downloads.** One combined PDF, or 300 DPI PNG images (as a ZIP when there are several).
-- **Carrier pages.** `/crop/usps`, `/crop/ups`, `/crop/fedex` and others, each with tips and its own
-  metadata for search.
 
 ## Stack
 
@@ -52,7 +50,7 @@ pnpm dev        # http://localhost:5173
 
 ```
 src/                   Worker: Hono app, health route, middleware, document rendering
-  shared/              Route metadata, carrier pages and FAQ (shared with the frontend)
+  shared/              Route metadata and FAQ (shared with the frontend)
 frontend/src/          React app
   components/          LabelCropper, LabelCard, CropEditor, ResultPreview, layout
   lib/                 Detection and geometry, file reading, PDF/PNG output, ZIP writer

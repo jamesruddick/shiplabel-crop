@@ -1,4 +1,4 @@
-import { CARRIERS, carrierBySlug, FAQ } from './carriers.ts';
+import { FAQ } from './faq.ts';
 
 export const SITE_NAME = 'ShipLabel Crop';
 export const SITE_ORIGIN = 'https://shiplabel-crop.jamesruddick.workers.dev';
@@ -31,8 +31,6 @@ export const NOT_FOUND_TITLE = 'Page Not Found';
 export function documentTitle(meta: Pick<RouteMeta, 'title'>): string {
   return meta.title === SITE_NAME ? SITE_NAME : `${meta.title} - ${SITE_NAME}`;
 }
-
-export const carrierPath = (slug: string): string => `/crop/${slug}`;
 
 function toolJsonLd(name: string, description: string, path: string): unknown[] {
   return [
@@ -73,22 +71,13 @@ const ROUTES: Record<string, StaticMeta> = {
   },
 };
 
-function carrierMeta(slug: string): StaticMeta | undefined {
-  const carrier = carrierBySlug(slug);
-  if (!carrier) return undefined;
-  const title = `Crop ${carrier.name} Shipping Labels to 4×6`;
-  const description = `Free ${carrier.name} label cropper. Turn ${carrier.name} label PDFs into print-ready 4×6 thermal labels in your browser, with no upload, watermark or sign-up.`;
-  return { title, description, robots: 'index', h1: `${carrier.name} Label Cropper`, jsonLd: toolJsonLd(title, description, carrierPath(slug)) };
-}
-
 function normalize(pathname: string): string {
   return pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname || '/';
 }
 
 export function resolveRouteMeta(pathname: string): RouteMeta {
   const path = normalize(pathname);
-  const carrierSlug = /^\/crop\/([a-z0-9-]+)$/.exec(path)?.[1];
-  const route = ROUTES[path] ?? (carrierSlug ? carrierMeta(carrierSlug) : undefined);
+  const route = ROUTES[path];
   if (route) {
     return { ...route, canonical: route.robots === 'index' ? path : undefined, status: 200 };
   }
@@ -102,10 +91,7 @@ export function resolveRouteMeta(pathname: string): RouteMeta {
   };
 }
 
-export const ENTRY_POINTS: { href: string; label: string }[] = [
-  { href: '/', label: 'Shipping Label Cropper' },
-  ...CARRIERS.map(c => ({ href: carrierPath(c.slug), label: `${c.name} Label Cropper` })),
-];
+export const ENTRY_POINTS: { href: string; label: string }[] = [{ href: '/', label: 'Shipping Label Cropper' }];
 
 export function crawlLinksFor(_pathname: string): { href: string; label: string }[] {
   return [...ENTRY_POINTS];

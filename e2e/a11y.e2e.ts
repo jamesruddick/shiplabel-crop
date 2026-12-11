@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, openSettled, test } from './fixtures';
 
-const PAGES = ['/', '/crop/usps', '/no-such-page'];
+const PAGES = ['/', '/no-such-page'];
 const WCAG_22_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 for (const colorScheme of ['light', 'dark'] as const) {
