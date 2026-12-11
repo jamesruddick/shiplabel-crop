@@ -1,0 +1,9 @@
+packages:
+  - "."
+  - "frontend"
+allowBuilds:
+  esbuild: true
+  workerd: true
+minimumReleaseAge: 360
+overrides:
+  ws: ^8.23.1

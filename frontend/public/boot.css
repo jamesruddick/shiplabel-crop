@@ -1,0 +1,30 @@
+:root {
+  color-scheme: light dark;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+}
+
+.sr-only {
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border-width: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  position: absolute;
+  overflow: hidden;
+}
+
+.noscript {
+  font-family: system-ui, sans-serif;
+  text-align: center;
+  padding: 4rem 1rem;
+}

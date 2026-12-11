@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://shiplabel-crop.jamesruddick.workers.dev/sitemap.xml
