@@ -48,6 +48,8 @@ Document tests read the built shell: run `pnpm build` before `pnpm test` after t
   from `index.html` (never imported from JS). The first render must match on server and client: no
   `window`, `document`, storage, `Date.now()` or random values in render or `useState` initializers;
   read them in effects. Loading states are skeletons, not empty space.
+- No React Router `<ScrollRestoration>`: it scrolls to the top at hydration before restoring, so a
+  reload flashes the top of the page. The browser restores scroll; `useScrollReset` handles links.
 
 ## Architecture
 

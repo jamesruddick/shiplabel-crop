@@ -1,8 +1,9 @@
 import { SITE_NAME } from '@shared/seo';
-import { Link, Outlet, ScrollRestoration } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { useRouteHead } from '@/lib/use-route-head';
+import { useScrollReset } from '@/lib/use-scroll-reset';
 
 const REPO = 'https://github.com/jamesruddick/shiplabel-crop';
 const [BRAND, ...rest] = SITE_NAME.split(' ');
@@ -51,13 +52,13 @@ function VersionLink() {
 
 export function Layout() {
   useRouteHead();
+  useScrollReset();
 
   return (
     <div className="min-h-dvh bg-gradient-to-b from-slate-50 to-white text-slate-900 dark:from-slate-950 dark:to-slate-900 dark:text-slate-100">
       <a href="#main" className="skip-link">
         Skip to Content
       </a>
-      <ScrollRestoration />
       <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-5 max-xs:px-3 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-7 sm:pb-[max(2rem,env(safe-area-inset-bottom))] lg:px-8">
         <header className="flex items-center justify-between gap-4">
           <Brand />
