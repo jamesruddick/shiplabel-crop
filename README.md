@@ -72,18 +72,18 @@ pnpm exec playwright install chromium
 
 ### Scripts
 
-| Command            | What it does                                                 |
-| ------------------ | ------------------------------------------------------------ |
-| `pnpm dev`         | Starts the dev server (front end and Worker) on port 5173    |
-| `pnpm build`       | Builds the client assets and the Worker into `dist/`         |
-| `pnpm typecheck`   | Type-checks the Worker, the front end and the browser tests  |
-| `pnpm lint`        | Checks formatting and lint rules with Biome                  |
-| `pnpm format`      | Applies Biome formatting                                     |
-| `pnpm test`        | Runs the Vitest suite inside a real `workerd` runtime        |
-| `pnpm e2e`         | Runs the Playwright cropper, layout and WCAG 2.2 AA tests    |
-| `pnpm e2e:report`  | Opens the last Playwright report                             |
-| `pnpm types`       | Regenerates `worker-configuration.d.ts` after config changes |
-| `pnpm deploy`      | Builds and deploys to Cloudflare                             |
+| Command           | What it does                                                 |
+| ----------------- | ------------------------------------------------------------ |
+| `pnpm dev`        | Starts the dev server (front end and Worker) on port 5173    |
+| `pnpm build`      | Builds the client assets and the Worker into `dist/`         |
+| `pnpm typecheck`  | Type-checks the Worker, the front end and the browser tests  |
+| `pnpm lint`       | Checks formatting and lint rules with Biome                  |
+| `pnpm format`     | Applies Biome formatting                                     |
+| `pnpm test`       | Runs the Vitest suite inside a real `workerd` runtime        |
+| `pnpm e2e`        | Runs the Playwright cropper, layout and WCAG 2.2 AA tests    |
+| `pnpm e2e:report` | Opens the last Playwright report                             |
+| `pnpm types`      | Regenerates `worker-configuration.d.ts` after config changes |
+| `pnpm deploy`     | Builds and deploys to Cloudflare                             |
 
 ### Project Structure
 
