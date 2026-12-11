@@ -128,6 +128,10 @@ main:focus-visible {
   }
 }
 
+@page {
+  margin: 0;
+}
+
 /* Named pages per layout: keep in step with LAYOUTS in label-geometry.ts. */
 .print-sheets[data-sheet="4x6"] {
   --sheet-w: 4in;
